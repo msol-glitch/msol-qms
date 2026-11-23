@@ -159,6 +159,7 @@ input.pastday{background:#FFF7E6;border-color:#E2B35A;font-weight:700}
 .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpi div{background:#F8FAFC;border:1px solid var(--rule);border-radius:10px;padding:10px;text-align:center}.kpi b{display:block;font-size:22px}.kpi .ng b{color:var(--ng)}
 .lgmeta{width:100%;border-collapse:collapse;font-size:13px}.lgmeta td{border:1px solid #cfd3d6;padding:5px 8px}.lgmeta td:nth-child(odd){background:#F8FAFC;font-weight:700;width:16%}
 .print-only{display:none}
+.sv[hidden]{display:none}
 .sfb{border:2px solid #B91C1C!important;background:#FEF2F2!important}.sfh{color:#991B1B!important}.sfi{border-color:#F87171!important;background:#fff!important}.sfi.done{border-style:solid!important;border-color:#86B79C!important}
 #kd button[data-v="안전부품 점검"]{border:2px solid #B91C1C;background:#FEF2F2}#kd button[data-v="안전부품 점검"] b{color:#991B1B}
 .rpop{position:fixed;inset:0;z-index:60;background:rgba(70,0,0,.6);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:10px}
@@ -728,7 +729,9 @@ function redPop(title,sub,wide){const o=document.createElement("div");o.classNam
 /* 점검은 '오늘' 날짜로만 저장(뒤 날짜 입력 불가) — 안전부품 증빙은 그날 기록이어야 효력이 있음 */
 function openSafety(startLine){
   const P=redPop("🛡 안전부품 점검","매일 1회 · 조건 화면 숫자 입력 → 자동 판정 · 사진 필수");const B=P.body;
-  let line=SAFETY_LINES.includes(startLine)?startLine:SAFETY_LINES[0],stds=[],judge=null,photos=[],prod=null;const prevPaste=pasteTarget;
+  let line=SAFETY_LINES.includes(startLine)?startLine:SAFETY_LINES[0],stds=[],judge=null,photos=[],prod=null,side=null,sides=[];
+  /* 11-23 대표: PAB는 LHD·RHD를 동시에 하지 않음 — 그날 작업한 쪽 하나만 점검(오늘 LHD, 내일 RHD 이어서) */
+  const inputs=()=>[...B.querySelectorAll("input[data-sid]")].filter(i=>!i.closest(".sv").hidden);const prevPaste=pasteTarget;
   B.innerHTML=`<div class="warnline">⚠ 안전규제 부품 — 기준 벗어나면 즉시 NG. 오늘 날짜로만 저장됩니다.</div>
     <div class="sec"><div class="st" style="font-size:13px">라인</div><div class="chips" id="xl">${SAFETY_LINES.map(l=>`<button type="button" data-v="${esc(l)}">${esc(l)}</button>`).join("")}</div><div id="xt" class="muted" style="font-size:12.5px;margin-top:6px"></div>
       <div id="xpw" hidden><div class="st" style="font-size:13px;margin-top:10px">엔드밀 <small>오늘 점검한 엔드밀 그룹</small></div><div class="chips" id="xp">${SAFETY_PRODUCTS.map(v=>`<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div></div></div>
@@ -745,14 +748,16 @@ function openSafety(startLine){
     $("#xpw").hidden=line!=="밀링스코어링";if(line!=="밀링스코어링"){prod=null;[...$("#xp").children].forEach(x=>x.classList.remove("on"));}
     $("#xtx").placeholder=line==="SP3k PAB융착"?"예) 금형교체 후 재측정 0.80mm OK":"예) 엔드밀 교체 후 재확인 이상 없음";const t=STATS?.safety_today?.[line];
     $("#xt").innerHTML=t?`✅ 오늘 ${new Date(t.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}에 이미 점검했습니다 (재측정이면 그대로 저장)`:"⬜ 오늘 아직 점검 안 함";load();};
-  const live=()=>{let ng=0,miss=0;B.querySelectorAll("input[data-sid]").forEach(inp=>{const st=stds.find(x=>x.id==inp.dataset.sid);const b=inp.parentElement.querySelector(".jb");const v=inp.value.trim();
+  const live=()=>{let ng=0,miss=0;inputs().forEach(inp=>{const st=stds.find(x=>x.id==inp.dataset.sid);const b=inp.parentElement.querySelector(".jb");const v=inp.value.trim();
       if(v===""||isNaN(+v)){b.className="jb";b.textContent="—";miss++;return;}const bad=(st.lo!=null&&+v<st.lo)||(st.hi!=null&&+v>st.hi);if(bad)ng++;b.className="jb "+(bad?"ng":"ok");b.textContent=bad?"NG":"OK";});
-    const a=$("#xall");if(a){a.className="sfall"+(miss?"":ng?" ng":" ok");a.textContent=miss?"값을 모두 넣으면 자동 판정됩니다":ng?`⚠ NG — ${ng}개 항목 기준 이탈. 조치 내용을 적어주세요`:"✅ 정상 — 모든 항목 기준 안";}return {ng,miss};};
+    const a=$("#xall");if(a&&sides.length>1&&!side){a.className="sfall";a.textContent="먼저 작업한 쪽을 고르세요";return {ng,miss:1};}if(a){a.className="sfall"+(miss?"":ng?" ng":" ok");a.textContent=miss?"값을 모두 넣으면 자동 판정됩니다":ng?`⚠ NG — ${ng}개 항목 기준 이탈. 조치 내용을 적어주세요`:"✅ 정상 — 모든 항목 기준 안";}return {ng,miss};};
   const load=async()=>{const ln=line;$("#xv").innerHTML=`<div class="muted">기준 불러오는 중…</div>`;try{stds=await rpc("qms_safety_standards",{p_line:ln});}catch(e){stds=[];}if(ln!==line)return;
-    $("#xm").hidden=stds.length>0;
-    $("#xv").innerHTML=stds.length?`<div class="st" style="font-size:13px">측정값 <small>조건 화면 숫자 입력 → 자동 판정</small></div>${stds.map(x=>`<div class="sv"><div><b>${esc(x.item)}</b><small>기준 ${esc(x.nominal||[x.lo,x.hi].filter(v=>v!=null).join("~"))} ${esc(x.unit||"")}${x.doc?` · ${esc(x.doc)}`:""}</small></div><input type="number" inputmode="decimal" step="any" data-sid="${x.id}" placeholder="${esc(x.unit||"값")}"><span class="jb">—</span></div>`).join("")}<div id="xall" class="sfall">값을 모두 넣으면 자동 판정됩니다</div>`
+    $("#xm").hidden=stds.length>0;side=null;const sideOf=x=>(/^(LHD|RHD)\b/.exec(x.item)||[])[1]||"";sides=[...new Set(stds.map(sideOf).filter(Boolean))];
+    $("#xv").innerHTML=stds.length?`${sides.length>1?`<div class="st" style="font-size:13px">오늘 작업한 쪽 <small>${sides.join("·")} 중 하나만</small></div><div class="chips" id="xs" style="margin-bottom:8px">${sides.map(v=>`<button type="button" data-v="${v}">${v}</button>`).join("")}</div>`:""}<div class="st" style="font-size:13px">측정값 <small>조건 화면 숫자 입력 → 자동 판정</small></div>${stds.map(x=>`<div class="sv" data-side="${sideOf(x)}"${sides.length>1?" hidden":""}><div><b>${esc(x.item)}</b><small>기준 ${esc(x.nominal||[x.lo,x.hi].filter(v=>v!=null).join("~"))} ${esc(x.unit||"")}${x.doc?` · ${esc(x.doc)}`:""}</small></div><input type="number" inputmode="decimal" step="any" data-sid="${x.id}" placeholder="${esc(x.unit||"값")}"><span class="jb">—</span></div>`).join("")}<div id="xall" class="sfall">${sides.length>1?"먼저 작업한 쪽을 고르세요":"값을 모두 넣으면 자동 판정됩니다"}</div>`
       :`<div class="muted" style="font-size:12.5px">📏 ${esc(ln)}은 등록된 기준값이 없습니다 → 아래에서 정상/이상 판정</div>`;
-    B.querySelectorAll("input[data-sid]").forEach(i=>i.oninput=live);};
+    B.querySelectorAll("input[data-sid]").forEach(i=>i.oninput=live);
+    const xs=$("#xs");if(xs)xs.onclick=e=>{const b=e.target.closest("button");if(!b)return;side=b.dataset.v;[...xs.children].forEach(x=>x.classList.toggle("on",x===b));
+      B.querySelectorAll(".sv[data-side]").forEach(r=>{r.hidden=r.dataset.side!==side;if(r.hidden){const i=r.querySelector("input");i.value="";}});live();const i=inputs()[0];if(i)i.focus();};};
   $("#xl").onclick=e=>{const b=e.target.closest("button");if(!b)return;line=b.dataset.v;sel();};
   $("#xp").onclick=e=>{const b=e.target.closest("button");if(!b)return;prod=b.dataset.v;[...$("#xp").children].forEach(x=>x.classList.toggle("on",x===b));};
   $("#xj").onclick=e=>{const b=e.target.closest("button");if(!b)return;judge=b.dataset.v;[...$("#xj").children].forEach(x=>x.classList.toggle("on",x===b));};
@@ -767,12 +772,13 @@ function openSafety(startLine){
   $("#xlg").onclick=()=>viewLedger(line);
   $("#xsv").onclick=async()=>{const m=$("#xmsg");const text=$("#xtx").value.trim();let vals=[];
     if(line==="밀링스코어링"&&!prod)return msg(m,"err","엔드밀(SP3k 단독 / MV1/CV1 PE)을 고르세요");
-    if(stds.length){for(const inp of B.querySelectorAll("input[data-sid]")){const v=inp.value.trim();const st=stds.find(x=>x.id==inp.dataset.sid);if(v===""||isNaN(+v))return msg(m,"err",`${st.item} 값을 넣어주세요`);vals.push({standard_id:+inp.dataset.sid,value:+v});}
+    if(sides.length>1&&!side)return msg(m,"err",`오늘 작업한 쪽(${sides.join(" / ")})을 고르세요`);
+    if(stds.length){for(const inp of inputs()){const v=inp.value.trim();const st=stds.find(x=>x.id==inp.dataset.sid);if(v===""||isNaN(+v))return msg(m,"err",`${st.item} 값을 넣어주세요`);vals.push({standard_id:+inp.dataset.sid,value:+v});}
       if(live().ng&&text.length<2)return msg(m,"err","NG입니다. 조치 내용을 적어주세요 (감사 대응)");}
     else{if(!judge)return msg(m,"err","판정(정상/이상)을 고르세요");if(judge==="이상"&&text.length<2)return msg(m,"err","이상이면 어떤 조건이 벗어났는지 적어주세요");}
     if(!photos.length)return msg(m,"err","조건 화면 사진이 꼭 필요합니다 (증빙)");
     const b=$("#xsv");b.disabled=true;b.textContent="저장 중…";let id=null;
-    try{const r=await rpc("qms_safety_check_create",{p:{line_name:line,variant:prod,values:vals,manual_judge:stds.length?null:judge,memo:text,occurred_at:null,record_kind:$("#xtst").checked?"TEST":"NORMAL"}});id=r.id;const paths=[];
+    try{const r=await rpc("qms_safety_check_create",{p:{line_name:line,variant:line==="밀링스코어링"?prod:side,values:vals,manual_judge:stds.length?null:judge,memo:text,occurred_at:null,record_kind:$("#xtst").checked?"TEST":"NORMAL"}});id=r.id;const paths=[];
       for(let i=0;i<photos.length;i++){b.textContent=`사진 올리는 중 ${i+1}/${photos.length}`;const ty=photos[i].type||"image/jpeg";const ext={"image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"}[ty]||"jpg";const p=`${r.uid}/sf/${id}/${Date.now()}_${i+1}.${ext}`;await upload(p,photos[i].blob,ty);paths.push(p);}
       await rpc("qms_history_attach",{p_event_id:id,p_paths:paths,p_note:null});
       fin();loadStats();const T=redPop(r.judge==="NG"?"⚠ NG 저장됨":"✅ 정상 저장됨",`#${id} · ${line}`);
