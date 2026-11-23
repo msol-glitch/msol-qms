@@ -147,7 +147,8 @@ input.pastday{background:#FFF7E6;border-color:#E2B35A;font-weight:700}
 .sfb{background:#fff;border:1px solid #9BB8AA;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.sfh{font-weight:700;color:var(--ink);font-size:14px}.sfh small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
 .sfl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sfi{font:inherit;text-align:left;border:1px dashed #E2B35A;background:#FFFBF2;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
 .sfi b{font-size:13.5px}.sfi span{font-size:12px;color:#8A5A00}.sfi.done{border:1px solid #9BC9AF;background:#EEF7F1}.sfi.done span{color:var(--ok)}
-.pill.안전부품{background:#E7F0F7;color:#1F4E79}.card.안전부품{border-left-color:#1F4E79}
+.pill.안전부품{background:#B91C1C;color:#fff}.card.안전부품{border-left:5px solid #B91C1C;background:#FEF2F2}.ht tr.sfrow td{background:#FEF2F2}.ht tr.sfrow td:first-child{box-shadow:inset 4px 0 0 #B91C1C}#kf button[data-v="안전부품 점검"]{border-color:#B91C1C;color:#B91C1C;background:#FEF2F2}#kf button[data-v="안전부품 점검"].on{background:#B91C1C;color:#fff}
+.sfsum{border:2px solid #B91C1C;background:#FEF2F2;border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer}.sfsum h3{margin:0 0 6px;color:#B91C1C;font-size:15px;display:flex;justify-content:space-between;align-items:center}.sfsum .k4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sfsum .k4 div{background:#fff;border:1px solid #FCA5A5;border-radius:8px;padding:6px 4px;text-align:center;font-size:11.5px;color:#7F1D1D}.sfsum .k4 b{display:block;font-size:18px;color:#1f2937}.sfsum .k4 .bad b{color:#B91C1C}.sfsum .lastl{margin-top:6px;font-size:12px;color:#7F1D1D;line-height:1.6}.sfsum .lastl b{color:#1f2937}.sfsum .old,.lastl .old{color:#B91C1C;font-weight:800}
 .trial{background:#FFF7E6;border:1px dashed #E2B35A;color:#7A5410;padding:8px 12px;font-size:13px;border-radius:3px}
 .sv{display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--rule)}
 .sv b{font-size:14.5px}.sv small{display:block;color:var(--muted);font-size:12px}.sv input{font-size:18px;text-align:right}
@@ -492,7 +493,7 @@ function viewWrite(preset){
 function viewList(){
   $("#body").onclick=null;
   let kf="", rows=[];
-  $("#body").innerHTML=`<button type="button" class="btn ghost" id="lgopen" style="margin-bottom:10px;border:2px solid #B91C1C;color:#B91C1C;background:#FEF2F2">🛡 안전부품 점검 대장 <small style="font-weight:400">(감사 제출용 · 날짜순 전체 · 인쇄/엑셀)</small></button><div class="panel" style="gap:10px">
+  $("#body").innerHTML=`<div id="lgopen"></div><div class="panel" style="gap:10px">
     <div class="vchips" id="lv" style="grid-template-columns:repeat(7,1fr)">${["*",...VEHS].map(v=>`<button type="button" data-v="${esc(v)}" class="${v===listVeh?"on":""}">${v==="*"?"전체":esc(v)}</button>`).join("")}</div>
     <div class="row" style="grid-template-columns:auto 1fr"><select id="per" style="width:auto"><option value="10950" selected>전체</option><option value="365">1년</option><option value="1825">5년</option><option value="90">3개월</option></select>
       <input id="q" placeholder="🔍 단어로 찾기 (긁힘, 지그…)"></div>
@@ -500,7 +501,7 @@ function viewList(){
     <label class="check muted" style="min-height:28px;font-size:12.5px"><input type="checkbox" id="it" style="width:16px;height:16px"> 연습용 기록도 보기</label>
     <div id="kp" hidden></div>
     <div id="lm"></div><div id="ls" style="display:flex;flex-direction:column;gap:8px"></div></div>`;
-  $("#lgopen").onclick=()=>viewLedger();
+  sfSummary($("#lgopen"));
   const mine=()=>true; /* 차종 거르기는 서버(qms_history_list)에서 */
   const draw=()=>{const q=$("#q").value.trim().toLowerCase();
     const base=rows.filter(mine);const cnt=k=>base.filter(r=>k?r.event_category===k:true).length;
@@ -509,7 +510,7 @@ function viewList(){
     const v=base.filter(r=>(!kf||r.event_category===kf)&&(!q||`${r.raw_text} ${r.line_name} ${r.supplier||""} ${r.defect_type||""}`.toLowerCase().includes(q)));
     if(WIDE){ $("#ls").innerHTML=v.length?`<div class="tw"><table class="ht"><thead><tr><th>구분</th><th>내용</th><th>사진</th><th>날짜</th><th>차종 / 라인</th><th>작성</th><th>상태</th></tr></thead><tbody>${v.map(r=>{const c=KIND_KO[r.event_category]?r.event_category:"etc";
         const im=r.media.filter(m=>!(m.mime||"").startsWith("audio")&&!isHeic(m.mime));const ex=r.notes?.length||0;
-        return `<tr class="item-row" data-id="${r.id}"><td><span class="pill ${esc(c==="etc"&&r.event_category==="미분류"?"un":c)}">${esc(kindName(r))}</span></td>
+        return `<tr class="item-row${r.event_category==="안전부품 점검"?" sfrow":""}" data-id="${r.id}"><td><span class="pill ${esc(c==="etc"&&r.event_category==="미분류"?"un":c)}">${esc(kindName(r))}</span></td>
         <td class="ell">${esc(r.raw_text)}${linkHint(r)?` <span class="lk">🔗</span>`:""}</td>
         <td>${im.length?`<img class="tthumb" data-path="${esc(im[0].path)}" alt="">${r.media.length>1?`<span class="muted"> +${r.media.length-1}</span>`:""}`:r.media.length?`📎${r.media.length}`:""}${ex?` <span class="muted">· 추가 ${ex}</span>`:""}</td>
         <td>${new Date(r.occurred_at).toLocaleDateString("ko-KR",{year:"2-digit",month:"2-digit",day:"2-digit"})}${lateReg(r)?`<div class="late">${lateReg(r)}</div>`:""}</td><td>${esc(r.vehicle||veh)} · ${esc(r.line_name)}</td>
@@ -721,6 +722,27 @@ function viewBulk(){
 $("#staff").onclick=()=>{$("#mlist").hidden=true;viewStaff();};
 $("#rules").onclick=()=>{$("#mlist").hidden=true;viewRules();};
 $("#stdm").onclick=()=>{$("#mlist").hidden=true;viewStd();};
+/* ---------- 안전부품 집계: 쪽(LHD/RHD)·엔드밀 그룹별 마지막 점검, 이번 달 점검·NG·미점검 ---------- */
+const SAFETY_KEYS=[["SP3k PAB융착","LHD"],["SP3k PAB융착","RHD"],["밀링스코어링","SP3k 단독"],["밀링스코어링","MV1/CV1 PE"]];
+function sfKeysOf(r){const ks=new Set();(r.values||[]).forEach(v=>{const m=/^(LHD|RHD)\b/.exec(v.item||"");if(m)ks.add(m[1]);});
+  const t=(/^판정:\s*\S+\s*\[([^\]]+)\]/.exec(r.text||"")||[])[1];if(t)ks.add(t);return [...ks];}
+function sfLast(rows){const last={};rows.forEach(r=>sfKeysOf(r).forEach(k=>{const key=r.line+"|"+k;if(!last[key]||r.occurred_at>last[key])last[key]=r.occurred_at;}));return last;}
+function sfMissing(rows,f,t,lines){const end=t>ymd(new Date())?ymd(new Date()):t;const days=[];for(let d=new Date(f+"T00:00:00");ymd(d)<=end;d.setDate(d.getDate()+1)){if(d.getDay()!==0)days.push(ymd(d));}
+  const day=r=>ymd(new Date(r.occurred_at));
+  /* 시작 전 날짜는 미점검으로 세지 않음: 라인별 첫 점검일(SF_START) 이후만 */
+  return lines.map(l=>{const st=SF_START[l]||"9999";return [l,days.filter(d=>d>=st&&!rows.some(r=>r.line===l&&day(r)===d))];});}
+let SF_START={};
+function sfLastHTML(last){const now=Date.now();return SAFETY_KEYS.map(([l,k])=>{const at=last[l+"|"+k];const dd=at?Math.floor((now-new Date(at))/864e5):null;
+  return `${l==="SP3k PAB융착"?"PAB":"밀링"} ${esc(k)} <b class="${dd==null||dd>=7?"old":""}">${at?new Date(at).toLocaleDateString("ko-KR",{month:"numeric",day:"numeric"})+(dd>=7?` (${dd}일 전)`:""):"기록 없음"}</b>`;}).join(" · ");}
+async function sfSummary(el){const now=new Date();const f=ymd(new Date(now.getFullYear(),now.getMonth(),1)),t=ymd(now);
+  let rows=[];try{rows=await rpc("qms_safety_ledger",{p_from:ymd(Date.now()-180*864e5),p_to:t,p_line:null,p_include_test:false});}catch(e){el.innerHTML=`<div class="muted">안전부품 집계를 불러오지 못했습니다: ${esc(e.message)}</div>`;return;}
+  rows.forEach(r=>{const d=ymd(new Date(r.occurred_at));if(!SF_START[r.line]||d<SF_START[r.line])SF_START[r.line]=d;});
+  const mon=rows.filter(r=>ymd(new Date(r.occurred_at))>=f);const ng=mon.filter(r=>r.judge==="NG").length;const miss=sfMissing(mon,f,t,SAFETY_LINES);const mc=miss.reduce((a,m)=>a+m[1].length,0);
+  el.innerHTML=`<div class="sfsum" role="button" tabindex="0"><h3>🛡 안전부품 집계 <small style="font-weight:400;color:#7F1D1D">이번 달 · 눌러서 대장 보기 ›</small></h3>
+    <div class="k4"><div><b>${mon.length.toLocaleString("ko-KR")}</b>점검(건)</div><div class="${ng?"bad":""}"><b>${ng}</b>NG(건)</div><div class="${mc?"bad":""}"><b>${mc}</b>미점검(일)</div><div><b>${rows.length.toLocaleString("ko-KR")}</b>최근 6개월</div></div>
+    <div class="lastl">마지막 점검: ${sfLastHTML(sfLast(rows))}</div>
+    ${mc?`<div class="lastl">${miss.filter(m=>m[1].length).map(([l,d])=>`${esc(l)} 미점검 ${d.length}일 (${d.slice(-5).map(x=>x.slice(5)).join(", ")}${d.length>5?" …":""})`).join("<br>")}</div>`:""}</div>`;
+  el.querySelector(".sfsum").onclick=()=>viewLedger();}
 /* ---------- 안전부품: 빨간 별도 팝업 (일반 기록과 구분, 강하게) ---------- */
 function redPop(title,sub,wide){const o=document.createElement("div");o.className="rpop";o.innerHTML=`<div class="rp ${wide?"wide":""}" role="dialog" aria-modal="true"><div class="rp-h"><div>${title}<small>${sub||""}</small></div><button type="button" class="rpx">✕ 닫기</button></div><div class="rp-b"></div></div>`;
   document.querySelectorAll(".rpop").forEach(x=>x.classList.add("under"));document.body.appendChild(o);document.body.classList.add("rpo");
@@ -753,11 +775,11 @@ function openSafety(startLine){
     const a=$("#xall");if(a&&sides.length>1&&!side){a.className="sfall";a.textContent="먼저 작업한 쪽을 고르세요";return {ng,miss:1};}if(a){a.className="sfall"+(miss?"":ng?" ng":" ok");a.textContent=miss?"값을 모두 넣으면 자동 판정됩니다":ng?`⚠ NG — ${ng}개 항목 기준 이탈. 조치 내용을 적어주세요`:"✅ 정상 — 모든 항목 기준 안";}return {ng,miss};};
   const load=async()=>{const ln=line;$("#xv").innerHTML=`<div class="muted">기준 불러오는 중…</div>`;try{stds=await rpc("qms_safety_standards",{p_line:ln});}catch(e){stds=[];}if(ln!==line)return;
     $("#xm").hidden=stds.length>0;side=null;const sideOf=x=>(/^(LHD|RHD)\b/.exec(x.item)||[])[1]||"";sides=[...new Set(stds.map(sideOf).filter(Boolean))];
-    $("#xv").innerHTML=stds.length?`${sides.length>1?`<div class="st" style="font-size:13px">오늘 작업한 쪽 <small>${sides.join("·")} 중 하나만</small></div><div class="chips" id="xs" style="margin-bottom:8px">${sides.map(v=>`<button type="button" data-v="${v}">${v}</button>`).join("")}</div>`:""}<div class="st" style="font-size:13px">측정값 <small>조건 화면 숫자 입력 → 자동 판정</small></div>${stds.map(x=>`<div class="sv" data-side="${sideOf(x)}"${sides.length>1?" hidden":""}><div><b>${esc(x.item)}</b><small>기준 ${esc(x.nominal||[x.lo,x.hi].filter(v=>v!=null).join("~"))} ${esc(x.unit||"")}${x.doc?` · ${esc(x.doc)}`:""}</small></div><input type="number" inputmode="decimal" step="any" data-sid="${x.id}" placeholder="${esc(x.unit||"값")}"><span class="jb">—</span></div>`).join("")}<div id="xall" class="sfall">${sides.length>1?"먼저 작업한 쪽을 고르세요":"값을 모두 넣으면 자동 판정됩니다"}</div>`
+    $("#xv").innerHTML=stds.length?`${sides.length>1?`<div class="st" style="font-size:13px">오늘 작업한 쪽 <small>${sides.join("·")} 중 하나만</small></div><div class="chips" id="xs" style="margin-bottom:8px">${sides.map(v=>`<button type="button" data-v="${v}">${v}</button>`).join("")}</div>`:""}<div class="st" style="font-size:13px">측정값 <small>조건 화면 숫자 입력 → 자동 판정</small></div>${stds.map(x=>`<div class="sv" data-side="${sideOf(x)}"${sides.length>1&&sideOf(x)?" hidden":""}><div><b>${esc(x.item)}</b><small>기준 ${esc(x.nominal||[x.lo,x.hi].filter(v=>v!=null).join("~"))} ${esc(x.unit||"")}${x.doc?` · ${esc(x.doc)}`:""}</small></div><input type="number" inputmode="decimal" step="any" data-sid="${x.id}" placeholder="${esc(x.unit||"값")}"><span class="jb">—</span></div>`).join("")}<div id="xall" class="sfall">${sides.length>1?"먼저 작업한 쪽을 고르세요":"값을 모두 넣으면 자동 판정됩니다"}</div>`
       :`<div class="muted" style="font-size:12.5px">📏 ${esc(ln)}은 등록된 기준값이 없습니다 → 아래에서 정상/이상 판정</div>`;
     B.querySelectorAll("input[data-sid]").forEach(i=>i.oninput=live);
     const xs=$("#xs");if(xs)xs.onclick=e=>{const b=e.target.closest("button");if(!b)return;side=b.dataset.v;[...xs.children].forEach(x=>x.classList.toggle("on",x===b));
-      B.querySelectorAll(".sv[data-side]").forEach(r=>{r.hidden=r.dataset.side!==side;if(r.hidden){const i=r.querySelector("input");i.value="";}});live();const i=inputs()[0];if(i)i.focus();};};
+      B.querySelectorAll(".sv[data-side]").forEach(r=>{r.hidden=!!r.dataset.side&&r.dataset.side!==side;if(r.hidden){const i=r.querySelector("input");i.value="";}});live();const i=inputs()[0];if(i)i.focus();};};
   $("#xl").onclick=e=>{const b=e.target.closest("button");if(!b)return;line=b.dataset.v;sel();};
   $("#xp").onclick=e=>{const b=e.target.closest("button");if(!b)return;prod=b.dataset.v;[...$("#xp").children].forEach(x=>x.classList.toggle("on",x===b));};
   $("#xj").onclick=e=>{const b=e.target.closest("button");if(!b)return;judge=b.dataset.v;[...$("#xj").children].forEach(x=>x.classList.toggle("on",x===b));};
@@ -812,12 +834,14 @@ async function viewLedger(startLine){
   const draw=(f,t)=>{const L=$("#gl").value?[$("#gl").value]:SAFETY_LINES;const end=t>ymd(now)?ymd(now):t;
     const day=r=>ymd(new Date(r.occurred_at));
     const days=[];for(let d=new Date(f+"T00:00:00");ymd(d)<=end;d.setDate(d.getDate()+1)){if(d.getDay()!==0)days.push(ymd(d));}
-    const miss=L.map(l=>[l,days.filter(d=>!rows.some(r=>r.line===l&&day(r)===d))]);
+    rows.forEach(r=>{const d=day(r);if(!SF_START[r.line]||d<SF_START[r.line])SF_START[r.line]=d;});
+    const miss=sfMissing(rows,f,t,L);
     const ng=rows.filter(r=>r.judge==="NG").length;const cd=new Set(rows.map(r=>r.line+day(r))).size;
     $("#gb").innerHTML=`<table class="lgmeta"><tr><td>문서</td><td>안전부품 점검 대장 (엠솔루션 이력관리 데이터센터)</td><td>조회 기간</td><td>${f} ~ ${t}</td></tr>
       <tr><td>대상 라인</td><td>${esc(L.join(", "))}</td><td>출력일</td><td>${new Date().toLocaleString("ko-KR")} · ${esc(jwtMeta().name||"")}</td></tr></table>
-      <div class="kpi" style="margin-top:8px"><div><b>${rows.length.toLocaleString("ko-KR")}</b>점검 기록(건)</div><div><b>${cd.toLocaleString("ko-KR")}</b>점검한 날(라인×일)</div><div class="${ng?"ng":""}"><b>${ng}</b>NG(건)</div><div class="${miss.some(m=>m[1].length)?"ng":""}"><b>${miss.reduce((a,m)=>a+m[1].length,0)}</b>미점검일(일요일 제외)</div></div>
+      <div class="kpi" style="margin-top:8px"><div><b>${rows.length.toLocaleString("ko-KR")}</b>점검 기록(건)</div><div><b>${cd.toLocaleString("ko-KR")}</b>점검한 날(라인×일)</div><div class="${ng?"ng":""}"><b>${ng}</b>NG(건)</div><div class="${miss.some(m=>m[1].length)?"ng":""}"><b>${miss.reduce((a,m)=>a+m[1].length,0)}</b>미점검일(일요일·첫 점검 전 제외)</div></div>
       ${miss.some(m=>m[1].length)?`<div class="muted" style="font-size:12px;margin-top:6px">${miss.filter(m=>m[1].length).map(([l,d])=>`<b>${esc(l)}</b> 미점검: ${d.map(x=>x.slice(5)).join(", ")}`).join("<br>")}<br>※ 휴무·비가동일이면 사유를 해당 날짜 기록으로 남겨두세요.</div>`:""}
+      <div class="lastl" style="margin-top:6px;font-size:12.5px">기간 내 마지막 점검(쪽·엔드밀별): ${sfLastHTML(sfLast(rows))}</div>
       <div class="mesnote">📌 원본 측정 기록: <b>MES</b> (금형교환 시 확인 포함) · 본 대장: <b>일 1회 일상 점검 증빙</b> (조건 화면 사진 + 측정값, 서버 자동 판정)</div>
       <div class="tw" style="margin-top:10px"><table class="lg"><thead><tr><th>No</th><th>점검일시</th><th>라인</th><th>구분</th><th>측정값 (기준)</th><th>판정</th><th>조건 화면 사진</th><th>점검자</th><th>비고</th></tr></thead><tbody>
       ${rows.length?rows.map((r,i)=>{const im=r.media.filter(m=>!(m.mime||"").startsWith("audio")&&!isHeic(m.mime));const memo=(r.text.split(" · ").slice(1).join(" · ")||(r.values.length?"":r.text.replace(/^판정:\s*\S+\s*(\[[^\]]*\]\s*)?(—\s*)?/,"")));
