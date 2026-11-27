@@ -2589,41 +2589,93 @@ const dReject = c => numOrNull(c.total)!=null ? numOrNull(c.total) : dTypeSum(c)
 const dSel = (opts,v,k) => `<select data-k="${k}">${opts.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
 async function dailyList(from,to,test){ return await rpc("qms_incoming_daily_list",{p_from:from,p_to:to,p_include_test:!!test}); }
 
-/* ---------- ① 일보 입력 ---------- */
+/* ---------- ① 일보 입력 (11-27 개선: 칸별 저장→다음, ↓이동, 숫자 바로 입력, 불량별 세부내역(일보 전용), 입고 한 번에, LHD/RHD) ---------- */
+const DAILY_SIDES = ["-","LHD","RHD"];
+const isRHD = s => s==="RHD"||s==="RH";
+const normSide = s => s==="LH"?"LHD":s==="RH"?"RHD":(s||"-");
+const VEH_ALIAS = {"GN7":"GN7PE","GN7PE":"GN7PE","GN7-PE":"GN7PE","SP3K":"SP3K","SP3":"SP3K","KA4":"KA4","SV1":"SV1","CE1":"CE1","CT1":"CT1","CV":"CV","GL3":"GL3","MV1":"MV1"};
+const ITEM_ALIAS = {"COVER":"COVER","커버":"COVER","HOUSING":"HOUSING","하우징":"HOUSING","기타":"기타"};
+const DETAIL_HINT0 = {"기타":["이음"],"노브불량":["데코 스크래치","노브 컬러"],"긁힘/찍힘":["스크래치"]};
+const DRAFT_KEY = "qms_daily_draft_v2";
+function detailHints(t){ let m={}; try{ m=JSON.parse(localStorage.getItem("qms_detail_hint")||"{}"); }catch(e){}
+  return [...new Set([...(m[t]||[]),...(DETAIL_HINT0[t]||[])])].slice(0,5); }
+function learnHints(cols){ try{ const m=JSON.parse(localStorage.getItem("qms_detail_hint")||"{}");
+  cols.forEach(c=>Object.entries(c.detail||{}).forEach(([t,v])=>{ v=String(v||"").trim(); if(!v) return; m[t]=[v,...(m[t]||[]).filter(x=>x!==v)].slice(0,5); }));
+  localStorage.setItem("qms_detail_hint",JSON.stringify(m)); }catch(e){} }
+const digits = v => { const d=String(v??"").replace(/[^0-9]/g,"").replace(/^0+(?=\d)/,""); return d; };
+// 입고내역 한 줄 입력: "KA4 BSU 128 OFB 128 TPB 640" / "SP3K LHD 384 RHD 256" / "SV1 LHD 384 RHD -"
+function parseReceipts(text){
+  const rec=[], errs=[]; let lastVeh=null;
+  String(text||"").split(/\n/).forEach((line,li)=>{ const t=line.replace(/[,，]/g," ").trim().split(/\s+/).filter(Boolean); if(!t.length) return;
+    let i=0, veh=VEH_ALIAS[t[0].toUpperCase()]; if(veh){ i=1; lastVeh=veh; } else if(lastVeh){ veh=lastVeh; } else { errs.push(`${li+1}줄: 차종을 맨 앞에 쓰세요 (예: KA4 BSU 128)`); return; }
+    let item="COVER"; if(t[i] && ITEM_ALIAS[t[i].toUpperCase()]){ item=ITEM_ALIAS[t[i].toUpperCase()]; i++; }
+    for(; i<t.length; i+=2){ const sp=t[i].toUpperCase(), q=t[i+1];
+      if(/^\d+$/.test(sp)){ errs.push(`${li+1}줄: '${sp}' 앞에 사양이 없습니다`); i--; continue; }
+      if(q===undefined||q==="?"){ errs.push(`${li+1}줄: ${veh} ${sp} 수량을 넣으세요`); continue; }
+      if(!/^(\d+|-|–)$/.test(q)){ errs.push(`${li+1}줄: ${veh} ${sp} 수량 '${q}' 확인`); continue; }
+      const side=["LHD","LH"].includes(sp)?"LHD":["RHD","RH"].includes(sp)?"RHD":"-";
+      rec.push({vehicle:veh,item,spec:side!=="-"?side:sp,side,qty:/^\d+$/.test(q)?+q:0}); } });
+  return {rec,errs}; }
+function receiptsToText(rec,blank){ const by={}; (rec||[]).forEach(r=>{ const k=r.vehicle+"|"+r.item; (by[k]=by[k]||[]).push(r); });
+  return Object.entries(by).map(([k,rs])=>{ const [v,it]=k.split("|"); return [v,it!=="COVER"?it:"",...rs.flatMap(r=>[r.side!=="-"?r.side:r.spec, blank?"?":(r.qty??"?")])].filter(Boolean).join(" "); }).join("\n"); }
+
 function viewInDaily(arg){
-  const blankCol=()=>({vehicle:"GN7PE",item:"COVER",spec:"",side:"-",qty:"",defects:{},memo:"",total:"",checked:false,meas:[["",""],["",""],["",""],["",""],["",""]]});
+  const blankCol=(v,i)=>({vehicle:v||"GN7PE",item:i||"COVER",spec:"",side:"-",qty:"",defects:{},detail:{},total:"",checked:false,meas:Array.from({length:5},()=>["",""])});
+  const fromSaved=c=>({...blankCol(),...c,side:normSide(c.side),qty:c.qty??"",total:c.total??"",defects:{...(c.defects||{})},detail:{...(c.detail||{})},
+    meas:(c.meas&&c.meas.length?c.meas.map(m=>[m[0]??"",m[1]??""]):blankCol().meas)});
   const S = arg&&arg.edit ? {replace:arg.edit.id, date:arg.edit.work_date, test:arg.edit.record_kind==="TEST", photo:null, photo_path:arg.edit.photo_path||null,
-      cols:JSON.parse(JSON.stringify(arg.edit.payload.cols||[])).map(c=>({...blankCol(),...c,meas:(c.meas&&c.meas.length?c.meas:blankCol().meas)})), rec:JSON.parse(JSON.stringify(arg.edit.payload.receipts||[]))}
-    : {replace:null, date:today(), test:false, photo:null, photo_path:null, cols:[blankCol()], rec:[]};
+      cols:(arg.edit.payload.cols||[]).map(fromSaved), recText:receiptsToText((arg.edit.payload.receipts||[]).map(r=>({...r,side:normSide(r.side)}))), cur:-1}
+    : {replace:null, date:today(), test:false, photo:null, photo_path:null, cols:[blankCol()], recText:"", cur:0};
+  if(S.replace && !S.cols.length){ S.cols=[blankCol()]; S.cur=0; }
   $("#app").innerHTML=`<section class="panel"><h2>${S.replace?`수입검사 일보 정정 <span class="muted">#${S.replace}</span>`:"수입검사 일보 입력"}</h2>
-    <div class="muted">현장 종이 일보를 같은 순서로 한 번만 입력합니다. 저장하면 품목별 유무리스트·차종별 불량유형·차종 엑셀 기입에 자동으로 반영됩니다. 검사자 이름은 넣지 않습니다(로그인 계정으로 남음).</div>
-    <div id="dm"></div>
-    <div class="row"><label>검사일자<input type="date" id="dd" value="${S.date}"></label><label><b style="color:var(--fg)">① 일보 사진 찍기</b> — 찍으면 옆(휴대폰은 위)에 띄워 보면서 입력<input type="file" id="dph" accept="image/*" capture="environment"></label></div>
+    <div class="muted">종이 일보를 한 번만 입력합니다. 검사 칸 하나를 다 넣으면 [이 칸 저장 → 다음]을 누르세요. 마지막에 아래 [일보 저장]을 누르면 유무리스트·차종별 불량유형·차종 엑셀에 반영됩니다. 불량 세부내역은 이 일보 안에서만 관리됩니다.</div>
+    <div id="dm"></div><div id="ddraft"></div>
+    <div class="row"><label>검사일자<input type="date" id="dd" value="${S.date}"></label>
+      <label><b style="color:var(--fg)">① 일보 사진 찍기</b> — 찍으면 옆(휴대폰은 위)에 띄워 보면서 입력<input type="file" id="dph" accept="image/*" capture="environment"></label></div>
     <label class="check"><input type="checkbox" id="dtest" ${S.test?"checked":""}> 시험용 (시범 운영 중에는 체크 — 집계·엑셀에서 기본 제외)</label>
-    ${S.replace?`<label>정정 사유 (필수, 이력에 남음)<input id="drs" maxlength="200"></label>`:""}
+    ${S.replace?`<label>정정 사유 (필수, 이력에 남음)<input id="drs" maxlength="200" lang="ko"></label>`:`<div class="btns"><button type="button" class="btn ghost" id="dtpl">지난 일보 틀 불러오기 (차종·사양만, 숫자는 빈칸)</button></div>`}
     <div id="dexist"></div></section>
     <div id="dcols" style="display:flex;flex-direction:column;gap:12px"></div>
-    <section class="panel"><div class="btns"><button type="button" class="btn ghost" id="dadd">+ 검사 칸 추가</button></div></section>
-    <section class="panel"><h2>입고내역 <span class="muted" style="font-size:13px">— 일보 하단 기타/특이사항</span></h2>
-      <div id="drec"></div><div class="btns"><button type="button" class="btn ghost" id="draa">+ 입고 줄</button><button type="button" class="btn ghost" id="drfill">검사 칸으로 입고 줄 만들기</button></div></section>
-    <section class="panel"><div class="btns"><button type="button" class="btn primary" id="dsave">${S.replace?"정정 저장":"일보 저장"}</button>${S.replace?`<button type="button" class="btn ghost" id="dcancel">취소</button>`:""}</div><div id="dres"></div></section>`;
-  // ── 일보 사진을 옆(휴대폰은 위)에 띄워 보면서 입력 ──
+    <section class="panel"><h2>입고내역 <span class="muted" style="font-size:13px">— 일보 하단처럼 한 줄에 한 차종</span></h2>
+      <div class="muted">예) <span class="code">KA4 BSU 128 OFB 128 TPB 640</span> · <span class="code">SP3K LHD 384 RHD 256</span> · <span class="code">SV1 LHD 384 RHD -</span> · 하우징은 차종 뒤에 <span class="code">HOUSING</span></div>
+      <textarea id="drt" rows="4" autocapitalize="characters" spellcheck="false" placeholder="GN7PE YGU 128 MDE 128 NNB 128">${esc(S.recText)}</textarea>
+      <div class="btns"><button type="button" class="btn ghost" id="drfill">검사 칸으로 채우기</button></div><div id="drp"></div></section>
+    <div class="dsave" id="dsbar"><div id="dres"></div><div class="btns"><button type="button" class="btn primary" id="dsave">${S.replace?"정정 저장":"일보 저장"}</button>${S.replace?`<button type="button" class="btn ghost" id="dcancel">취소</button>`:""}<span class="muted" id="dsum"></span></div></div>`;
+
+  // ── 스타일 (한 번만) ──
   if(!document.getElementById("dvcss")){ const st=document.createElement("style"); st.id="dvcss"; st.textContent=`
 .dview{background:#1B1F1D;border-radius:4px;margin-bottom:12px;position:sticky;z-index:15;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .dview .vbar{display:flex;gap:6px;padding:6px 8px;align-items:center;flex-wrap:wrap}
-.dview .vbar b{color:#fff;font-size:13px;flex:1;min-width:80px}
+.dview .vbar b{color:#fff;font-size:13px;flex:1;min-width:60px}
 .dview .vbar button{background:#2E3532;color:#fff;border:0;border-radius:3px;padding:6px 10px;font:inherit;font-size:13px;min-height:36px;cursor:pointer}
 .dview .vbox{overflow:auto;height:36vh;background:#111}
 .dview img{display:block;width:100%;height:auto;max-width:none}
 .dview.fold .vbox{display:none}
-@media (min-width:1100px){ .dwrap.has{display:grid;grid-template-columns:minmax(380px,48%) 1fr;gap:16px;align-items:start}
-  .dwrap.has .dview{margin:0} .dwrap.has .dview .vbox{height:calc(100vh - 170px)} .dwrap.has .dview [data-fold]{display:none} }`; document.head.appendChild(st); }
+.dsave{position:sticky;bottom:0;z-index:14;background:var(--sheet,#fff);border:1px solid var(--rule,#D9DCD6);border-top:3px solid var(--ink,#123B2F);padding:10px 12px;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.dsave .msg{margin-bottom:8px}
+.dcard-s{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dcard-s .t{font-weight:600}.dcard-s .ok{color:#157F3B;font-weight:700}
+.ddefs{display:flex;flex-direction:column;gap:6px}
+.ddef{display:grid;grid-template-columns:96px 70px 1fr;gap:6px;align-items:center;border:1px solid var(--rule,#D9DCD6);border-radius:3px;padding:4px 6px;background:#FAFBFC}
+.ddef span{font-size:13px}.ddef input{min-height:40px;padding:6px 8px;font-size:16px}
+.ddef input.q{text-align:right}
+.ddef .dt[hidden]{display:none}
+.ddef .chips{grid-column:3;display:flex;gap:4px;flex-wrap:wrap}
+.ddef .chips button{border:1px solid #C9D3C9;background:#fff;border-radius:12px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer}
+.ddef.has{background:#FFF7ED;border-color:#F3C9A4}
+.dmeas{display:grid;grid-template-columns:30px 1fr 1fr;gap:6px;align-items:center;margin-top:6px}
+@media (min-width:1100px){ .dwrap.has{display:grid;grid-template-columns:minmax(380px,46%) 1fr;gap:16px;align-items:start}
+  .dwrap.has .dview{margin:0} .dwrap.has .dview .vbox{height:calc(100vh - 170px)} .dwrap.has .dview [data-fold]{display:none}
+  .ddefs{display:grid;grid-template-columns:1fr 1fr;gap:6px} }`; document.head.appendChild(st); }
   { const app=$("#app"), wrap=document.createElement("div"), form=document.createElement("div"); wrap.className="dwrap"; form.id="dform"; form.style.cssText="display:flex;flex-direction:column;gap:16px;min-width:0";
     while(app.firstChild) form.appendChild(app.firstChild);
     wrap.innerHTML=`<div class="dview" id="dview" hidden><div class="vbar"><b>일보 사진</b><button type="button" data-z="-">－</button><button type="button" data-z="fit">맞춤</button><button type="button" data-z="+">＋</button><button type="button" data-rot="1">⟳ 회전</button><button type="button" data-fold="1">접기</button></div><div class="vbox"><img id="dimg" alt="수입검사 일보 사진"></div></div>`;
     wrap.appendChild(form); app.appendChild(wrap); }
-  let zoom=1;
-  const dv=$("#dview"), dimg=$("#dimg");
+  const tabs=$("#tabs"); const navH=()=>(tabs&&!tabs.hidden&&getComputedStyle(tabs).position==="fixed")?tabs.offsetHeight:0;
+  $("#dsbar").style.bottom=navH()+"px";
+
+  // ── 사진 보기 ──
+  let zoom=1; const dv=$("#dview"), dimg=$("#dimg");
   const placeView=()=>{ const h=document.querySelector("header"); dv.style.top=((h&&getComputedStyle(h).position==="sticky")?h.offsetHeight:0)+8+"px"; };
   const showPhoto=blob=>{ if(!blob){ dv.hidden=true; $(".dwrap").classList.remove("has"); return; }
     if(dimg.dataset.url) URL.revokeObjectURL(dimg.dataset.url); const u=URL.createObjectURL(blob); dimg.dataset.url=u; dimg.src=u; zoom=1; dimg.style.width="100%";
@@ -2636,57 +2688,116 @@ function viewInDaily(arg){
     if(b.dataset.rot&&S.photo){ b.disabled=true; try{ S.photo=await rotate(S.photo); S.rotated=true; showPhoto(S.photo); }catch(err){ msg($("#dm"),"err","회전 실패"); } b.disabled=false; }
     if(b.dataset.fold){ dv.classList.toggle("fold"); b.textContent=dv.classList.contains("fold")?"펼치기":"접기"; } };
   if(S.photo_path){ (async()=>{ try{ const r=await fetch(`${SB_URL}/storage/v1/object/authenticated/${BUCKET}/${S.photo_path}`,{headers:{apikey:SB_KEY,Authorization:`Bearer ${await token()}`}}); if(!r.ok) throw new Error("사진 열람 불가"); S.photo=await r.blob(); S.fromServer=true; showPhoto(S.photo); }catch(e){} })(); }
-  const renderCols=()=>{ $("#dcols").innerHTML=S.cols.map((c,i)=>{ const ts=dTypeSum(c), tot=numOrNull(c.total), mis=tot!=null&&tot!==ts;
-    return `<section class="panel" data-i="${i}"><div class="phead"><h2>검사 칸 ${i+1}</h2>${S.cols.length>1?`<button type="button" class="btn ghost" data-del="${i}">삭제</button>`:""}</div>
+  $("#dph").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.photo=await shrinkImage(f,2400,0.88); S.fromServer=false; S.rotated=false; showPhoto(S.photo); msg($("#dm"),"info","사진을 띄웠습니다 — 보면서 입력하세요. (옆으로 누웠으면 ⟳ 회전)"); }catch(err){ msg($("#dm"),"err",err.message); } };
+
+  // ── 작성 중 자동 보관 (휴대폰이 꺼져도 이어서) ──
+  const saveDraft=()=>{ if(S.replace) return; try{ localStorage.setItem(DRAFT_KEY,JSON.stringify({date:$("#dd").value,test:$("#dtest").checked,cols:S.cols,recText:$("#drt").value,cur:S.cur,t:Date.now()})); }catch(e){} };
+  const clearDraft=()=>{ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} };
+  if(!S.replace){ let d=null; try{ d=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null"); }catch(e){}
+    if(d && (d.cols||[]).some(c=>c.spec||c.qty)){ $("#ddraft").innerHTML=`<div class="msg info">작성 중이던 일보가 있습니다 (${esc(d.date)}, 검사 칸 ${d.cols.filter(c=>c.spec||c.qty).length}개). <button type="button" class="btn ghost" id="drest" style="min-height:32px;padding:4px 10px">이어서 쓰기</button> <button type="button" class="btn ghost" id="ddrop" style="min-height:32px;padding:4px 10px">버리기</button></div>`;
+      $("#drest").onclick=()=>{ S.cols=d.cols.map(fromSaved); S.cur=Math.min(d.cur??0,S.cols.length-1); $("#dd").value=d.date; $("#dtest").checked=!!d.test; $("#drt").value=d.recText||""; $("#ddraft").innerHTML=""; renderCols(); renderRec(); showExist(); };
+      $("#ddrop").onclick=()=>{ clearDraft(); $("#ddraft").innerHTML=""; }; } }
+
+  // ── 검사 칸 ──
+  const colErrs=c=>{ const e=[], qty=numOrNull(c.qty), ts=dTypeSum(c), tot=numOrNull(c.total), rej=dReject(c);
+    if(!c.spec) e.push("사양·컬러를 넣으세요"); if(!(qty>0)) e.push("검사수량은 1 이상");
+    if(qty>0 && rej>qty) e.push(`불량(${rej})이 검사수량(${qty})보다 많음`); if(tot!=null && tot!==ts && !c.checked) e.push(`유형합 ${ts} ≠ 일보 합계 ${tot} — 원본 확인 후 체크`); return e; };
+  const filled=c=>!!(c.spec||c.qty||dTypeSum(c));
+  const summary=()=>{ const cs=S.cols.filter(filled); $("#dsum").textContent=`검사 ${cs.length}칸 · 검사 ${n0(cs.reduce((a,c)=>a+(+c.qty||0),0))}개 · 불량 ${n0(cs.reduce((a,c)=>a+dReject(c),0))}개`; };
+  const renderCols=()=>{ $("#dcols").innerHTML=S.cols.map((c,i)=>{
+      if(i!==S.cur){ const e=filled(c)?colErrs(c):["비어 있음"];
+        return `<section class="panel" data-i="${i}" style="padding:12px 16px"><div class="dcard-s"><div><span class="t">칸 ${i+1} · ${esc(c.vehicle)} ${esc(c.item)} ${esc(c.spec||"-")}${c.side!=="-"&&c.side!==c.spec?" "+esc(c.side):""}</span>
+          <div class="muted">검사 ${n0(+c.qty||0)}개 · 불량 ${n0(dReject(c))}개 ${e.length?`<span style="color:#B42318">· ${esc(e[0])}</span>`:'<span class="ok">✓</span>'}</div></div>
+          <div class="btns"><button type="button" class="btn ghost" data-open="${i}" style="min-height:36px;padding:6px 12px">수정</button></div></div></section>`; }
+      const ts=dTypeSum(c), tot=numOrNull(c.total), mis=tot!=null&&tot!==ts;
+      return `<section class="panel" data-i="${i}" id="dcard"><div class="phead"><h2>검사 칸 ${i+1}</h2>${S.cols.length>1?`<button type="button" class="btn ghost" data-del="${i}">이 칸 삭제</button>`:""}</div>
       <div class="row"><label>차종${dSel(DAILY_VEH,c.vehicle,"vehicle")}</label><label>품목${dSel(DAILY_ITEMS,c.item,"item")}</label>
-        <label>사양·컬러 (예: MDE)<input data-k="spec" maxlength="30" value="${esc(c.spec)}"></label><label>방향${dSel(["-","LH","RH"],c.side,"side")}</label><label>검사수량 (개)<input type="number" inputmode="numeric" min="1" data-k="qty" value="${esc(c.qty)}"></label></div>
-      <div><div class="muted" style="margin-bottom:6px">불량유형 (종이 일보 12종 · 바를 정(正)은 숫자로)</div>
-        <div class="defects">${DAILY_DEFECTS.map(t=>`<div class="def"><span>${esc(t)}</span><input type="number" inputmode="numeric" min="0" data-t="${esc(t)}" value="${esc((c.defects||{})[t]??"")}" placeholder="0"></div>`).join("")}</div></div>
-      <div class="row"><label>기타·노브 내용 (예: 기타=이음)<input data-k="memo" maxlength="200" value="${esc(c.memo)}"></label><label>일보에 적힌 합계<input type="number" inputmode="numeric" min="0" data-k="total" value="${esc(c.total)}" placeholder="${ts}"></label></div>
-      <div class="muted" data-sum>유형합 <b style="color:${mis?"#B42318":"inherit"}">${ts}</b>${mis?` ≠ 일보 합계 ${tot} → 원본을 다시 보고 맞추거나 아래 체크`:""}</div>
+        <label>사양·컬러 (예: MDE)<input data-k="spec" maxlength="30" autocapitalize="characters" spellcheck="false" value="${esc(c.spec)}"></label><label>방향${dSel(DAILY_SIDES,c.side,"side")}</label>
+        <label>검사수량 (개)<input type="text" inputmode="numeric" pattern="[0-9]*" data-k="qty" class="nq" enterkeyhint="next" value="${esc(c.qty)}"></label></div>
+      <div><div class="muted" style="margin-bottom:6px">불량유형 · 숫자만 누르면 됩니다 · 수량을 넣으면 옆에 세부내역 칸이 열립니다 (한글, 일보에만 기록)</div>
+        <div class="ddefs">${DAILY_DEFECTS.map(t=>{ const q=(c.defects||{})[t]??"", on=+q>0;
+          return `<div class="ddef ${on?"has":""}" data-row="${esc(t)}"><span>${esc(t)}</span><input type="text" inputmode="numeric" pattern="[0-9]*" class="q nq" enterkeyhint="next" data-t="${esc(t)}" value="${esc(q)}">
+            <input class="dt" lang="ko" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="100" placeholder="세부내역 (예: ${esc((detailHints(t)[0])||"내용")})" data-d="${esc(t)}" value="${esc((c.detail||{})[t]??"")}" ${on?"":"hidden"}>
+            ${on?`<div class="chips">${detailHints(t).map(h=>`<button type="button" data-chip="${esc(t)}" data-v="${esc(h)}">${esc(h)}</button>`).join("")}</div>`:""}</div>`; }).join("")}</div></div>
+      <div class="row"><label>일보에 적힌 합계<input type="text" inputmode="numeric" pattern="[0-9]*" data-k="total" class="nq" value="${esc(c.total)}" placeholder="${ts}"></label>
+        <div class="muted" data-sum style="align-self:end;padding-bottom:12px">유형합 <b style="color:${mis?"#B42318":"inherit"}">${ts}</b>${mis?` ≠ 일보 합계 ${tot}`:""}</div></div>
       ${mis?`<label class="check"><input type="checkbox" data-k="checked" ${c.checked?"checked":""}> 원본 확인함 — 일보 합계(${tot})로 저장</label>`:""}
-      <details><summary class="muted" style="cursor:pointer">중량·치수 (샘플별, 선택)</summary>
-        <div style="display:grid;grid-template-columns:36px 1fr 1fr;gap:6px;align-items:center;margin-top:6px"><b class="muted">NO</b><b class="muted">중량</b><b class="muted">치수</b>
-        ${c.meas.map((m,j)=>`<span class="muted">${j+1}</span><input inputmode="decimal" data-m="${j}" data-w="0" value="${esc(m[0])}"><input inputmode="decimal" data-m="${j}" data-w="1" value="${esc(m[1])}">`).join("")}</div>
-        <button type="button" class="btn ghost" data-madd="${i}" style="margin-top:6px">+ 샘플 줄</button></details></section>`; }).join(""); };
-  const renderRec=()=>{ $("#drec").innerHTML=S.rec.length?`<div class="tablewrap"><table><thead><tr><th>차종</th><th>품목</th><th>사양</th><th>방향</th><th class="n">입고수량</th><th></th></tr></thead><tbody>${S.rec.map((r,i)=>`<tr data-r="${i}">
-      <td>${dSel(DAILY_VEH,r.vehicle,"vehicle")}</td><td>${dSel(DAILY_ITEMS,r.item,"item")}</td><td><input data-k="spec" maxlength="30" value="${esc(r.spec)}" style="min-width:80px"></td><td>${dSel(["-","LH","RH"],r.side,"side")}</td>
-      <td><input type="number" inputmode="numeric" min="0" data-k="qty" value="${esc(r.qty)}" style="min-width:90px"></td><td><button type="button" class="btn ghost" data-rdel="${i}">삭제</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="muted">입고 줄이 없습니다.</div>`; };
+      <details ${c.meas.some(m=>m[0]!==""||m[1]!=="")?"open":""}><summary class="muted" style="cursor:pointer">중량·치수 (샘플별) — ↓ 또는 엔터로 다음 칸</summary>
+        <div class="dmeas"><b class="muted">NO</b><b class="muted">중량</b><b class="muted">치수</b>
+        ${c.meas.map((m,j)=>`<span class="muted">${j+1}</span><input type="text" inputmode="decimal" enterkeyhint="next" data-m="${j}" data-w="0" value="${esc(m[0])}"><input type="text" inputmode="decimal" enterkeyhint="next" data-m="${j}" data-w="1" value="${esc(m[1])}">`).join("")}</div>
+        <button type="button" class="btn ghost" data-madd="${i}" style="margin-top:6px">+ 샘플 줄</button></details>
+      <div id="dcerr"></div>
+      <div class="btns"><button type="button" class="btn primary" data-next="${i}">이 칸 저장 → 다음 칸</button><button type="button" class="btn ghost" data-done="${i}">이 칸 저장 (칸 그만 추가)</button></div></section>`; }).join("");
+    summary(); };
+  const renderRec=()=>{ const {rec,errs}=parseReceipts($("#drt").value);
+    $("#drp").innerHTML=(errs.length?`<div class="msg err">${errs.map(esc).join("<br>")}</div>`:"")+(rec.length?`<div class="muted" style="margin-top:6px">${(()=>{ const by={}; rec.forEach(r=>{ const k=r.vehicle+(r.item!=="COVER"?" "+r.item:""); (by[k]=by[k]||[]).push(r); });
+      return Object.entries(by).map(([k,rs])=>`<b>${esc(k)}</b> ${rs.map(r=>`${esc(r.spec)} ${n0(r.qty)}`).join(" · ")} <span class="muted">(계 ${n0(rs.reduce((a,r)=>a+r.qty,0))})</span>`).join("<br>"); })()}</div>`:""); };
   renderCols(); renderRec();
-  const refreshSum=sec=>{ const c=S.cols[+sec.dataset.i], ts=dTypeSum(c), tot=numOrNull(c.total), mis=tot!=null&&tot!==ts, had=!!sec.querySelector('[data-k="checked"]');
-    if(mis!==had){ const a=document.activeElement, key=a&&(a.dataset.t?`[data-t="${a.dataset.t}"]`:a.dataset.k?`[data-k="${a.dataset.k}"]`:null); renderCols(); if(key){ const n=$(`section[data-i="${sec.dataset.i}"] ${key}`); if(n) n.focus(); } return; }
-    sec.querySelector("[data-sum]").innerHTML=`유형합 <b style="color:${mis?"#B42318":"inherit"}">${ts}</b>${mis?` ≠ 일보 합계 ${tot} → 원본을 다시 보고 맞추거나 아래 체크`:""}`;
-    const tin=sec.querySelector('[data-k="total"]'); if(tin) tin.placeholder=ts; };
-  $("#dcols").addEventListener("input",e=>{ const sec=e.target.closest("section[data-i]"); if(!sec) return; const c=S.cols[+sec.dataset.i], el=e.target;
-    if(el.dataset.t){ c.defects[el.dataset.t]=el.value; refreshSum(sec); }
+
+  const card=()=>$("#dcard"), cur=()=>S.cols[S.cur];
+  const refreshSum=()=>{ const c=cur(), sec=card(); if(!c||!sec) return; const ts=dTypeSum(c), tot=numOrNull(c.total), mis=tot!=null&&tot!==ts, had=!!sec.querySelector('[data-k="checked"]');
+    if(mis!==had){ const a=document.activeElement, key=a&&(a.dataset.t?`[data-t="${a.dataset.t}"]`:a.dataset.k?`[data-k="${a.dataset.k}"]`:null); renderCols(); if(key){ const n=card().querySelector(key); if(n){ n.focus(); const L=n.value.length; try{ n.setSelectionRange(L,L); }catch(_){} } } return; }
+    sec.querySelector("[data-sum]").innerHTML=`유형합 <b style="color:${mis?"#B42318":"inherit"}">${ts}</b>${mis?` ≠ 일보 합계 ${tot}`:""}`; sec.querySelector('[data-k="total"]').placeholder=ts; summary(); };
+  $("#dcols").addEventListener("focusin",e=>{ if(e.target.classList.contains("nq")) setTimeout(()=>{ try{ e.target.select(); }catch(_){} },0); });
+  $("#dcols").addEventListener("input",e=>{ const el=e.target, c=cur(); if(!c||!el.closest("#dcard")) return;
+    if(el.classList.contains("nq")){ const v=digits(el.value); if(v!==el.value) el.value=v; }
+    if(el.dataset.t){ const was=+c.defects[el.dataset.t]>0; c.defects[el.dataset.t]=el.value; const now=+el.value>0, row=el.closest(".ddef");
+      if(was!==now){ row.classList.toggle("has",now); const dt=row.querySelector(".dt"); dt.hidden=!now; let ch=row.querySelector(".chips");
+        if(now&&!ch){ row.insertAdjacentHTML("beforeend",`<div class="chips">${detailHints(el.dataset.t).map(h=>`<button type="button" data-chip="${esc(el.dataset.t)}" data-v="${esc(h)}">${esc(h)}</button>`).join("")}</div>`); }
+        if(!now&&ch) ch.remove(); }
+      refreshSum(); }
+    else if(el.dataset.d) c.detail[el.dataset.d]=el.value;
     else if(el.dataset.m!=null) c.meas[+el.dataset.m][+el.dataset.w]=el.value;
     else if(el.dataset.k==="checked") c.checked=el.checked;
-    else if(el.dataset.k){ c[el.dataset.k]=el.value; if(el.dataset.k==="total") refreshSum(sec); } });
-  $("#dcols").addEventListener("change",e=>{ const sec=e.target.closest("section[data-i]"); if(!sec) return; const c=S.cols[+sec.dataset.i]; if(e.target.dataset.k==="checked") c.checked=e.target.checked; else if(e.target.tagName==="SELECT") c[e.target.dataset.k]=e.target.value; });
-  $("#dcols").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; if(b.dataset.del!=null){ S.cols.splice(+b.dataset.del,1); renderCols(); } if(b.dataset.madd!=null){ S.cols[+b.dataset.madd].meas.push(["",""]); renderCols(); } });
-  $("#drec").addEventListener("input",e=>{ const tr=e.target.closest("tr[data-r]"); if(tr) S.rec[+tr.dataset.r][e.target.dataset.k]=e.target.value; });
-  $("#drec").addEventListener("change",e=>{ const tr=e.target.closest("tr[data-r]"); if(tr) S.rec[+tr.dataset.r][e.target.dataset.k]=e.target.value; });
-  $("#drec").addEventListener("click",e=>{ const b=e.target.closest("[data-rdel]"); if(b){ S.rec.splice(+b.dataset.rdel,1); renderRec(); } });
-  $("#dadd").onclick=()=>{ const last=S.cols[S.cols.length-1]; const c=blankCol(); if(last){ c.vehicle=last.vehicle; c.item=last.item; } S.cols.push(c); renderCols(); };
-  $("#draa").onclick=()=>{ S.rec.push({vehicle:"KA4",item:"COVER",spec:"",side:"-",qty:""}); renderRec(); };
-  $("#drfill").onclick=()=>{ S.cols.forEach(c=>{ if(!S.rec.some(r=>r.vehicle===c.vehicle&&r.item===c.item&&r.spec===c.spec&&r.side===c.side)) S.rec.push({vehicle:c.vehicle,item:c.item,spec:c.spec,side:c.side,qty:c.qty}); }); renderRec(); };
-  $("#dph").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.photo=await shrinkImage(f,2400,0.88); S.fromServer=false; S.rotated=false; showPhoto(S.photo); msg($("#dm"),"info","사진을 띄웠습니다 — 보면서 입력하세요. 저장할 때 증빙으로 함께 올라갑니다. (옆으로 누웠으면 ⟳ 회전)"); }catch(err){ msg($("#dm"),"err",err.message); } };
+    else if(el.dataset.k){ c[el.dataset.k]=el.value; if(el.dataset.k==="total") refreshSum(); else summary(); }
+    saveDraft(); });
+  $("#dcols").addEventListener("change",e=>{ const c=cur(); if(!c) return; if(e.target.dataset.k==="checked") c.checked=e.target.checked; else if(e.target.tagName==="SELECT") c[e.target.dataset.k]=e.target.value; saveDraft(); });
+  // ↓ / 엔터: 다음 칸으로 (중량·치수는 같은 열 아래로, 불량 수량은 다음 유형으로)
+  $("#dcols").addEventListener("keydown",e=>{ const el=e.target; if(!el.closest("#dcard")) return;
+    const down=e.key==="ArrowDown"||(e.key==="Enter"&&el.tagName==="INPUT"), up=e.key==="ArrowUp"; if(!down&&!up) return;
+    let list=null;
+    if(el.dataset.m!=null){ const w=+el.dataset.w; const col=[...card().querySelectorAll(`[data-m][data-w="${w}"]`)], other=[...card().querySelectorAll(`[data-m][data-w="${1-w}"]`)];
+      list=w===0?[...col,...other]:[...other,...col]; }
+    else if(el.dataset.t) list=[...card().querySelectorAll("input[data-t]")];
+    else return;
+    const i=list.indexOf(el), n=list[i+(down?1:-1)]; e.preventDefault();
+    if(n){ n.focus(); } else if(down){ const b=card().querySelector("[data-next]"); if(b) b.focus(); } });
+  const commit=(i,next)=>{ const c=S.cols[i], e=colErrs(c);
+    if(e.length){ msg($("#dcerr"),"err",e.join(" / ")); return false; }
+    if(next){ S.cols.push(blankCol(c.vehicle,c.item)); S.cur=S.cols.length-1; } else S.cur=-1;
+    renderCols(); saveDraft();
+    const tgt=next?card():$("#drt"); if(tgt){ tgt.scrollIntoView({behavior:"smooth",block:"start"}); if(next){ const sp=card().querySelector('[data-k="spec"]'); if(sp) setTimeout(()=>sp.focus(),300); } }
+    return true; };
+  $("#dcols").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.chip){ const c=cur(), inp=card().querySelector(`[data-d="${b.dataset.chip}"]`), v=b.dataset.v; const now=(inp.value||"").trim();
+      inp.value=now?(now.split(/,\s*/).includes(v)?now:now+", "+v):v; c.detail[b.dataset.chip]=inp.value; saveDraft(); return; }
+    if(b.dataset.open!=null){ S.cur=+b.dataset.open; renderCols(); card().scrollIntoView({behavior:"smooth",block:"start"}); }
+    if(b.dataset.del!=null){ S.cols.splice(+b.dataset.del,1); if(!S.cols.length) S.cols.push(blankCol()); S.cur=Math.min(S.cur,S.cols.length-1); renderCols(); saveDraft(); }
+    if(b.dataset.madd!=null){ cur().meas.push(["",""]); renderCols(); }
+    if(b.dataset.next!=null) commit(+b.dataset.next,true);
+    if(b.dataset.done!=null) commit(+b.dataset.done,false); });
+  $("#drt").addEventListener("input",()=>{ renderRec(); saveDraft(); });
+  $("#drfill").onclick=()=>{ const have=parseReceipts($("#drt").value).rec, add=S.cols.filter(filled).filter(c=>!have.some(r=>r.vehicle===c.vehicle&&r.item===c.item&&r.spec===(c.side!=="-"?c.side:c.spec.toUpperCase())));
+    const txt=receiptsToText(add.map(c=>({vehicle:c.vehicle,item:c.item,spec:c.spec.toUpperCase(),side:c.side,qty:numOrNull(c.qty)})));
+    $("#drt").value=[$("#drt").value.trim(),txt].filter(Boolean).join("\n"); renderRec(); saveDraft(); };
+  if(!S.replace) $("#dtpl").onclick=async()=>{ try{ const t=today(), f=new Date(Date.now()-60*864e5).toISOString().slice(0,10); const ls=await dailyList(f,t,true); if(!ls.length) return msg($("#dm"),"info","최근 60일 안에 저장된 일보가 없습니다.");
+      const last=ls[0], P=last.payload||{};
+      S.cols=(P.cols||[]).map(c=>({...blankCol(c.vehicle,c.item),spec:c.spec||"",side:normSide(c.side)})); if(!S.cols.length) S.cols=[blankCol()]; S.cur=0;
+      $("#drt").value=receiptsToText((P.receipts||[]).map(r=>({...r,side:normSide(r.side)})),true); renderCols(); renderRec(); saveDraft();
+      msg($("#dm"),"info",`${last.work_date} 일보의 차종·사양을 불러왔습니다. 숫자는 비어 있고, 입고내역의 '?'는 오늘 수량으로 바꾸세요.`); }catch(err){ msg($("#dm"),"err",err.message); } };
   if(S.replace) $("#dcancel").onclick=()=>go("indaily");
   const showExist=async()=>{ const d=$("#dd").value; if(!d||S.replace){ $("#dexist").innerHTML=""; return; }
-    try{ const ex=await dailyList(d,d,true); $("#dexist").innerHTML=ex.length?`<div class="msg info">이 날짜에 저장된 일보 ${ex.length}장 — 같은 장을 고칠 때는 [정정]을 누르세요 (새로 저장하면 별도 장으로 추가됨)<br>${ex.map(x=>`#${x.id}${x.record_kind==="TEST"?" (시험)":""} · ${(x.payload.cols||[]).map(c=>`${c.vehicle} ${c.spec}`).join(", ")||"입고만"} <button type="button" class="btn ghost" data-edit="${x.id}" style="min-height:32px;padding:4px 10px">정정</button>`).join("<br>")}</div>`:"";
-      $("#dexist").onclick=ev=>{ const b=ev.target.closest("[data-edit]"); if(b) viewInDaily({edit:ex.find(x=>x.id==b.dataset.edit)}); };
-    }catch(err){ $("#dexist").innerHTML=""; } };
-  $("#dd").onchange=showExist; showExist();
+    try{ const ex=await dailyList(d,d,true); $("#dexist").innerHTML=ex.length?`<div class="msg info">이 날짜에 저장된 일보 ${ex.length}장 — 같은 장을 고칠 때는 [정정] (새로 저장하면 별도 장으로 추가)<br>${ex.map(x=>`#${x.id}${x.record_kind==="TEST"?" (시험)":""} · ${(x.payload.cols||[]).map(c=>`${c.vehicle} ${c.spec}`).join(", ")||"입고만"} <button type="button" class="btn ghost" data-edit="${x.id}" style="min-height:32px;padding:4px 10px">정정·보기</button>`).join("<br>")}</div>`:"";
+      $("#dexist").onclick=ev=>{ const b=ev.target.closest("[data-edit]"); if(b) viewInDaily({edit:ex.find(x=>x.id==b.dataset.edit)}); }; }catch(err){ $("#dexist").innerHTML=""; } };
+  $("#dd").onchange=()=>{ showExist(); saveDraft(); }; $("#dtest").onchange=saveDraft; showExist();
+
   $("#dsave").onclick=async()=>{
     const date=$("#dd").value, test=$("#dtest").checked, errs=[];
     if(!date) errs.push("검사일자를 넣으세요");
-    const cols=S.cols.filter(c=>c.spec||c.qty||dTypeSum(c)), rec=S.rec.filter(r=>numOrNull(r.qty)!=null);
-    cols.forEach((c,i)=>{ const n=i+1, qty=numOrNull(c.qty), ts=dTypeSum(c), tot=numOrNull(c.total), rej=dReject(c);
-      if(!c.spec) errs.push(`칸 ${n}: 사양·컬러를 넣으세요`);
-      if(!(qty>0)) errs.push(`칸 ${n}: 검사수량은 1 이상`);
-      if(qty>0 && rej>qty) errs.push(`칸 ${n}: 불량(${rej})이 검사수량(${qty})보다 많음`);
-      if(tot!=null && tot!==ts && !c.checked) errs.push(`칸 ${n}: 유형합 ${ts} ≠ 일보 합계 ${tot} — 원본 확인 후 체크`); });
-    if(!cols.length && !rec.length) errs.push("검사 칸이나 입고 줄을 하나 이상 넣으세요");
+    const cols=S.cols.filter(filled), {rec,errs:rerr}=parseReceipts($("#drt").value);
+    cols.forEach((c,i)=>colErrs(c).forEach(x=>errs.push(`칸 ${S.cols.indexOf(c)+1}: ${x}`)));
+    rerr.forEach(x=>errs.push("입고내역 "+x));
+    if(!cols.length && !rec.length) errs.push("검사 칸이나 입고내역을 하나 이상 넣으세요");
     if(S.replace && !($("#drs").value||"").trim()) errs.push("정정 사유를 넣으세요");
     if(errs.length) return msg($("#dres"),"err",errs.join(" / "));
     const b=$("#dsave"); b.disabled=true;
@@ -2695,14 +2806,16 @@ function viewInDaily(arg){
       if(S.photo && (!S.fromServer || S.rotated)){ const uid=myUid(); if(uid){ b.textContent="사진 올리는 중"; photo_path=`${uid}/in/${date}/${Date.now()}_daily.jpg`; await uploadPhoto(photo_path,S.photo); } }
       const p={work_date:date, record_kind:test?"TEST":"NORMAL", photo_path,
         cols:cols.map(c=>({vehicle:c.vehicle,item:c.item,spec:c.spec.trim().toUpperCase(),side:c.side,qty:numOrNull(c.qty),
-          defects:Object.fromEntries(DAILY_DEFECTS.filter(t=>+c.defects[t]>0).map(t=>[t,+c.defects[t]])),memo:c.memo.trim(),total:numOrNull(c.total),checked:!!c.checked,
-          meas:c.meas.filter(m=>m[0]!==""||m[1]!=="").map(m=>[numOrNull(m[0]),numOrNull(m[1])])})),
-        receipts:rec.map(r=>({vehicle:r.vehicle,item:r.item,spec:(r.spec||"").trim().toUpperCase(),side:r.side,qty:numOrNull(r.qty)}))};
+          defects:Object.fromEntries(DAILY_DEFECTS.filter(t=>+c.defects[t]>0).map(t=>[t,+c.defects[t]])),
+          detail:Object.fromEntries(DAILY_DEFECTS.filter(t=>+c.defects[t]>0 && String(c.detail[t]||"").trim()).map(t=>[t,String(c.detail[t]).trim()])),
+          total:numOrNull(c.total),checked:!!c.checked,meas:c.meas.filter(m=>m[0]!==""||m[1]!=="").map(m=>[numOrNull(m[0]),numOrNull(m[1])])})),
+        receipts:rec};
       b.textContent="저장 중";
       const r=await rpc("qms_incoming_daily_save",{p, p_replace_id:S.replace, p_reason:S.replace?$("#drs").value.trim():null});
+      learnHints(p.cols); if(!S.replace) clearDraft();
       viewInDaily();
-      msg($("#dres"),"ok",`${date} 일보 ${S.replace?"정정":"저장"} 완료 #${r.id} — 검사 ${p.cols.length}칸, 입고 ${p.receipts.length}줄${test?" · 시험용":""}. 품목별 유무리스트·차종별 불량유형·차종 엑셀 기입에 바로 반영됩니다.`);
-    }catch(err){ msg($("#dres"),"err","저장 실패: "+err.message); b.disabled=false; b.textContent=S.replace?"정정 저장":"일보 저장"; }
+      msg($("#dres"),"ok",`${date} 일보 ${S.replace?"정정":"저장"} 완료 #${r.id} — 검사 ${p.cols.length}칸, 입고 ${p.receipts.length}건${test?" · 시험용":""}. 유무리스트·차종별 불량유형·차종 엑셀 기입에 바로 반영됩니다.`);
+    }catch(err){ msg($("#dres"),"err","저장 실패: "+err.message+" (작성 내용은 이 기기에 보관되어 있습니다)"); b.disabled=false; b.textContent=S.replace?"정정 저장":"일보 저장"; }
   };
 }
 
@@ -2711,11 +2824,12 @@ function dailyFlatten(list){
   const out={};
   for(const x of list){ const P=x.payload||{};
     const key=(v,i,s,sd)=>`${x.work_date}|${v}|${i}|${s||"-"}|${sd||"-"}`;
+    const nsd=(s,sd)=>{ sd=normSide(sd); const S=String(s||"").toUpperCase(); if(["LH","LHD"].includes(S)) return ["LHD","LHD"]; if(["RH","RHD"].includes(S)) return ["RHD","RHD"]; return [S||"-",sd]; };
     const get=(v,i,s,sd)=>out[key(v,i,s,sd)]=out[key(v,i,s,sd)]||{date:x.work_date,vehicle:v,item:i,spec:s||"-",side:sd||"-",recv:0,insp:0,rej:0,defects:{},memo:[],meas:[],test:x.record_kind==="TEST",ids:new Set(),chk:false};
-    (P.receipts||[]).forEach(r=>{ const o=get(r.vehicle,r.item,r.spec,r.side); o.recv+=(+r.qty||0); o.ids.add(x.id); });
-    (P.cols||[]).forEach(c=>{ const o=get(c.vehicle,c.item,c.spec,c.side); o.insp+=(+c.qty||0); o.rej+=dReject(c); o.ids.add(x.id);
+    (P.receipts||[]).forEach(r=>{ const [s1,d1]=nsd(r.spec,r.side); const o=get(r.vehicle,r.item,s1,d1); o.recv+=(+r.qty||0); o.ids.add(x.id); });
+    (P.cols||[]).forEach(c=>{ const [s1,d1]=nsd(c.spec,c.side); const o=get(c.vehicle,c.item,s1,d1); o.insp+=(+c.qty||0); o.rej+=dReject(c); o.ids.add(x.id);
       for(const [t,n] of Object.entries(c.defects||{})) o.defects[t]=(o.defects[t]||0)+(+n||0);
-      if(c.memo) o.memo.push(c.memo); (c.meas||[]).forEach(m=>o.meas.push(m)); if(c.total!=null&&c.total!==dTypeSum(c)) o.chk=true; });
+      (c.meas||[]).forEach(m=>o.meas.push(m)); if(c.total!=null&&c.total!==dTypeSum(c)) o.chk=true; });
   }
   return Object.values(out).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.vehicle+a.item+a.spec).localeCompare(b.vehicle+b.item+b.spec));
 }
@@ -2851,13 +2965,13 @@ function viewInXl(){
       if(!m.ok) warns.push(`${m.vehicle} ${m.item}: 매핑 미검증(해당 일보 양식으로 확인 전) — 미리보기를 꼭 확인`);
       const bk=S.files.find(b=>b.vehicle===m.vehicle); if(!bk){ warns.push(`${m.vehicle}: 차종 엑셀을 고르지 않음 → 제외`); continue; }
       if(!bk.sheets[sheet]){ warns.push(`${m.vehicle}: '${sheet}' 시트 없음`); continue; }
-      const lh=rs.filter(r=>r.side!=="RH").reduce((a,r)=>a+r.recv,0), rh=rs.filter(r=>r.side==="RH").reduce((a,r)=>a+r.recv,0), ins=rs.filter(r=>r.insp), cells=[];
+      const lh=rs.filter(r=>!isRHD(r.side)).reduce((a,r)=>a+r.recv,0), rh=rs.filter(r=>isRHD(r.side)).reduce((a,r)=>a+r.recv,0), ins=rs.filter(r=>r.insp), cells=[];
       if(rs.some(r=>r.recv)){ if(m.inL) cells.push(["입고 LH",m.inL+m.row,lh]); if(m.inR) cells.push(["입고 RH",m.inR+m.row,rh]); else if(rh) warns.push(`${m.vehicle} ${m.item}: RH 입고 ${rh}개인데 엑셀에 RH 칸 없음`); }
       if(ins.length){ const iq=ins.reduce((a,r)=>a+r.insp,0), rj=ins.reduce((a,r)=>a+r.rej,0);
         cells.push(["검사수량",m.insp+m.row,iq],["불량수량",m.def+m.row,rj]);
         const lines=[`${tag} ${m.item} ${lh+rh&&iq===lh+rh?"전수검사":"검사"} ${iq}개 / 불량 ${rj}개${ins.some(r=>r.test)?" (시험용 포함)":""}`]; const ms=[];
         ins.forEach(r=>{ const ds=DAILY_DEFECTS.filter(t=>r.defects[t]).map(t=>`${t} ${r.defects[t]}`);
-          lines.push(` · ${r.spec}${r.side!=="-"&&r.side!==r.spec?" "+r.side:""} ${r.insp}개 중 ${r.rej}개${ds.length?": "+ds.join(", "):""}${r.memo.length?` (${r.memo.join("; ")})`:""}`);
+          lines.push(` · ${r.spec}${r.side!=="-"&&r.side!==r.spec?" "+r.side:""} ${r.insp}개 중 ${r.rej}개${ds.length?": "+ds.join(", "):""}`);
           if(r.chk) lines.push(`   ※ ${r.spec} 유형별 수량 원본 대조(유형합≠일보 합계)`); r.meas.forEach(x=>ms.push(x)); });
         const rg=a=>{ const v=a.filter(x=>x!=null); if(!v.length) return null; const lo=Math.min(...v),hi=Math.max(...v); return lo===hi?`${lo}`:`${lo}~${hi}`; };
         const w=rg(ms.map(x=>x[0])), d=rg(ms.map(x=>x[1])); if(w||d) lines.push(` · 측정(${ms.length}개): 중량 ${w??"-"} / 치수 ${d??"-"}`);
