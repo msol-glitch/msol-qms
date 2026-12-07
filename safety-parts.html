@@ -72,50 +72,8 @@ h2{font-size:18px;margin:0 0 10px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 12px}
 .tabs button{font-weight:700;font-size:16px;min-height:52px}.tabs button.on{background:var(--red);border-color:var(--red)}
 </style>
-<div class="tabs" id="tabs" hidden><button data-tab="app" class="on">현황·이력</button><button data-tab="recp">점검 기록하기</button></div>
-
-<style>
-.lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
-.lines button{font-size:14px;font-weight:700;min-height:56px;line-height:1.2}.lines button.on{background:var(--amber);color:#1a0405;border-color:var(--amber)}
-.step{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-.step h3{margin:0 0 4px;font-size:16px}.step .req{color:var(--amber);font-size:12px;font-weight:700;margin-left:6px}
-.pick{display:block;text-align:center;border:1px solid var(--line);border-radius:10px;padding:12px;background:#ffffff10;font-weight:700;margin-top:6px}
-.pick input{display:none}
-.th{display:flex;gap:6px;overflow-x:auto;margin-top:8px}.th img{width:92px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmp figure{margin:0}.cmp img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid var(--line)}.cmp figcaption{font-size:13px;color:var(--mut);text-align:center}
-.verdict{margin-top:8px;border-radius:12px;padding:12px;font-weight:900;font-size:18px;text-align:center}
-.verdict.ok{background:var(--ok);color:#06210f}.verdict.ng{background:var(--red);color:#fff;animation:pulse 1s infinite}.verdict.chk{background:var(--amber);color:#1a0405}
-.num{display:grid;grid-template-columns:minmax(0,1fr) 110px 70px;gap:8px;align-items:center;margin:6px 0}
-.num input,.sel,textarea.n{width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#00000066;text-align:right}
-textarea.n{text-align:left;font-size:16px;min-height:70px}
-.num .j{font-weight:900;text-align:center;border-radius:8px;padding:8px 0}.num .j.ok{color:var(--ok)}.num .j.ng{background:var(--red);color:#fff}
-.seg{display:flex;gap:6px}.seg button{flex:1}.seg button.on{background:var(--amber);color:#1a0405;border-color:var(--amber);font-weight:700}
-#cam{position:fixed;inset:0;z-index:60;background:#000}
-#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#cam svg{position:absolute;inset:0;width:100%;height:100%}
-#cam .tg{position:absolute;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid #ffb400;box-shadow:0 0 0 3px #0008}
-#cam .tg::after{content:"";position:absolute;inset:26px;border-radius:50%;background:#ffb400}
-#cam .tg.on{border-color:#29d17d}#cam .tg.on::after{background:#29d17d}
-#cam .tl{position:absolute;top:calc(50% + 40px);transform:translateX(-50%);font-size:13px;font-weight:700;color:#fff;background:#0009;padding:2px 8px;border-radius:6px;white-space:nowrap}
-#cam .cmsg{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 14px);text-align:center;font-weight:900;font-size:18px;background:#000a;color:#fff;border-radius:12px;padding:12px}
-#cam .cmsg.go{background:#29d17d;color:#06210f;font-size:24px}
-#cam .cbar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:space-between;align-items:center;padding:0 24px}
-#cam .cbar button{background:#0008;border:1px solid #fff6;color:#fff;width:72px}
-#cam .shot{width:76px!important;height:76px;border-radius:50%!important;background:#fff!important;border:6px solid #ffffff66!important}
-#crit{position:fixed;inset:0;z-index:50;background:repeating-linear-gradient(-45deg,#ff2d2d 0 30px,#b30000 30px 60px);display:grid;place-items:center;padding:24px;text-align:center}
-#crit div{background:#120304;border:4px solid #fff;border-radius:18px;padding:22px;max-width:420px}
-#crit h2{font-size:30px;margin:0 0 8px;color:#fff}
-</style>
-<section id="recp" hidden>
- <div class="card">
-  <h2>점검 기록하기</h2>
-  <div class="lines" id="lineSel"><button data-l="SP3k PAB융착" class="on">SP3k<br>PAB 융착</button><button data-l="밀링스코어링">밀링<br>스코어링</button><button data-l="사출 CV1 PE PAB">사출<br>CV1 PE PAB</button></div>
-  <div id="form"></div>
- </div>
-</section>
-<div id="crit" hidden><div><h2>⚠ 중대결함</h2><p id="critMsg" style="font-size:18px;font-weight:700"></p><p class="mut">생산을 멈추고 품질 담당·대표에게 즉시 보고하세요. 해당 LOT는 격리합니다.</p><button id="critOk" style="width:100%;background:#fff;color:#b30000;font-weight:900;border:0">확인했습니다</button></div></div>
-
 <section id="app" hidden>
+ <a href="history.html#safety" style="display:block;text-align:center;background:var(--red);color:#fff;font-weight:900;font-size:18px;padding:16px;border-radius:14px;text-decoration:none;margin:14px 0 12px">🛡 안전부품 점검 기록하기</a>
  <div class="card">
   <h2>오늘 기록 상태 <span class="mut" id="tdate"></span></h2>
   <p class="mut" style="margin:0">기준: 라인별 하루 1회, 합계 2회. 한 라인만 기록된 날은 다른 라인을 누락으로 봅니다.</p>
@@ -158,13 +116,25 @@ textarea.n{text-align:left;font-size:16px;min-height:70px}
 </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* 이력관리 데이터센터와 같은 로그인 정보(qms_session)를 그대로 사용 — 별도 비밀번호 없음 */
+window.supabase={createClient:(URL_,KEY)=>{
+ let session=null;try{session=JSON.parse(localStorage.getItem('qms_session')||'null')}catch(e){}
+ const save=s=>{session=s;try{s?localStorage.setItem('qms_session',JSON.stringify(s)):localStorage.removeItem('qms_session')}catch(e){}};
+ async function token(){if(!session)throw new Error('로그인이 필요합니다');
+  if(session.expires_at-Date.now()/1000<60){const r=await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+   const j=await r.json().catch(()=>({}));if(!r.ok){save(null);throw new Error('로그인이 만료되었습니다')}save({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600)})}
+  return session.access_token}
+ return {auth:{getSession:async()=>({data:{session}})},
+  rpc:async(n,a)=>{try{const r=await fetch(`${URL_}/rest/v1/rpc/${n}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(a||{})});const j=await r.json().catch(()=>null);return r.ok?{data:j}:{error:{message:j?.message||('오류 '+r.status)}}}catch(e){return {error:{message:e.message||'서버에 연결할 수 없습니다'}}}},
+  storage:{from:b=>({createSignedUrls:async ps=>({data:await Promise.all(ps.map(async p=>{try{const r=await fetch(`${URL_}/storage/v1/object/authenticated/${b}/${p}`,{headers:{apikey:KEY,Authorization:'Bearer '+await token()}});return {signedUrl:r.ok?URL.createObjectURL(await r.blob()):null}}catch(e){return {signedUrl:null}}}))})})}}}};
+</script>
 <script>
 {
 const sb=supabase.createClient('https://ettopqmqnjzktdfygtuz.supabase.co','sb_publishable_2XOscbG2JvfZyCGKiwyj9g_8_4k5G-P',{auth:{persistSession:true}});
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LINES=[['SP3k PAB융착','PAB 융착'],['밀링스코어링','밀링스코어링']];
+const LINES=[['SP3k PAB융착','PAB 융착'],['밀링스코어링','밀링스코어링']]; /* 매일 점검 대상. 사출 CV1 PE PAB는 생산하는 날만 → 목록에만 표시 */
 const p2=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const today=new Date();today.setHours(0,0,0,0);
@@ -173,134 +143,9 @@ let rows=[],from=new Date(today),filter='';from.setDate(from.getDate()-29);
 async function boot(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session){$('#login').hidden=false;return}
- me=session.user;$('#login').hidden=true;$('#app').hidden=false;$('#tabs').hidden=false;$('#tdate').textContent=dkey(today);
+ $('#login').hidden=true;$('#app').hidden=false;$('#tdate').textContent=dkey(today);
  await load();
 }
-let me=null;
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;[...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===b));$('#app').hidden=b.dataset.tab!=='app';$('#recp').hidden=b.dataset.tab!=='recp';if(b.dataset.tab==='recp')openForm(curLine);scrollTo(0,0)};
-
-/* ---------- 스크림 방향 판정 (휴대폰 안에서 계산, 외부 전송 없음) ----------
-   흰 섬유만 골라 밝기 경사의 주 방향(구조 텐서)을 구함. 결 방향 90°=세로, 0°=가로.
-   결 정렬도(coh)가 낮으면 판정하지 않고 '확인필요'로 둠 */
-async function scrimOf(file){
- const bmp=await createImageBitmap(file);const W=320,H=Math.round(320*bmp.height/bmp.width);
- const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(bmp,0,0,W,H);
- const d=c.getImageData(0,0,W,H).data;const x0=Math.round(W*.15),x1=Math.round(W*.85),y0=Math.round(H*.15),y1=Math.round(H*.85);
- const g=[];for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*W+x)*4;g.push(.299*d[i]+.587*d[i+1]+.114*d[i+2])}
- const sorted=[...g].sort((a,b)=>a-b),thr=sorted[Math.floor(sorted.length*.8)],w=x1-x0,h=y1-y0;
- const m=g.map(v=>Math.max(0,(v-thr)/(255-thr+1e-6)));let jxx=0,jyy=0,jxy=0;
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const gx=m[y*w+x+1]-m[y*w+x-1],gy=m[(y+1)*w+x]-m[(y-1)*w+x];jxx+=gx*gx;jyy+=gy*gy;jxy+=gx*gy}
- const th=.5*Math.atan2(2*jxy,jxx-jyy)*180/Math.PI,coh=Math.sqrt((jxx-jyy)**2+4*jxy*jxy)/(jxx+jyy||1);
- return {deg:Math.round(((th+90)%180+180)%180),coh:+coh.toFixed(3)};
-}
-function scrimVerdict(sc,ref){if(!sc)return null;if(sc.coh<.15)return ['chk','판정 불가 — 다시 찍거나 육안 확인'];
- const diff=ref?Math.min(Math.abs(sc.deg-ref.deg),180-Math.abs(sc.deg-ref.deg)):null;
- if(Math.abs(sc.deg-90)>60||(diff!=null&&diff>60))return ['ng',`가로 방향 의심 (${sc.deg}°) — 중대결함`];
- if(Math.abs(sc.deg-90)>30)return ['chk',`기울어짐 ${sc.deg}° — 육안 확인`];return ['ok',`세로 방향 정상 (${sc.deg}°)`]}
-
-/* ---------- 사진 압축·업로드 ---------- */
-async function shrink(file){try{const b=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(b.width,b.height));const cv=document.createElement('canvas');cv.width=Math.round(b.width*k);cv.height=Math.round(b.height*k);cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}catch(_){return file}}
-async function upload(file,tag){const blob=await shrink(file);const path=`${me.id}/sf/sp-${Date.now()}-${Math.random().toString(36).slice(2,7)}/${tag}.jpg`;const {error}=await sb.storage.from('quality-evidence').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return path}
-
-/* ---------- 라인별 입력 화면 ---------- */
-const FORMS={
- 'SP3k PAB융착':{veh:['SP3k'],steps:[['cond','오늘 조건표 1장',1],['weld','PAB 융착부 (심라인·PAB라인 일치)',1],['scrim','흰색 스크림 방향 (기준 사진과 비교)',1,'scrim']]},
- '밀링스코어링':{veh:['SP3k UPR','MV1 UPR','CV1 PE MAIN','MV1 UPR/CV1 PE MAIN 공용'],steps:[['tool','공구 타입',1],['line','밀링 라인',1]]},
- '사출 CV1 PE PAB':{veh:['CV1 PE'],season:true,nums:true,steps:[['scrim','생산품 스크림 방향 (기준 사진과 비교)',1,'scrim'],['etc','변방지그 모니터·기타 (선택)',0]]}
-};
-let curLine='SP3k PAB융착',cfg=null,files={},scrim=null,season=null,veh=null,manual=null;
-$('#lineSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;[...$('#lineSel').children].forEach(x=>x.classList.toggle('on',x===b));openForm(b.dataset.l)};
-async function openForm(line){
- curLine=line;files={};scrim=null;manual=null;const F=FORMS[line];veh=F.veh.length===1?F.veh[0]:null;
- season=season||((new Date().getMonth()+1)%12<3||new Date().getMonth()+1===11?'동절기':'하절기');
- $('#form').innerHTML='<p class="mut">기준 불러오는 중…</p>';
- const {data,error}=await sb.rpc('qms_sp_config',{p_line:line});if(error){$('#form').innerHTML=`<p class="mut">${esc(error.message)}</p>`;return}cfg=data;
- const ref=(cfg.refs||[])[0];let refUrl='';if(ref){const {data:u}=await sb.storage.from('quality-evidence').createSignedUrl(ref.path,900);refUrl=u?.signedUrl||''}
- let h='';
- if(F.veh.length>1)h+=`<div class="step"><h3>차종<span class="req">필수</span></h3><div class="seg" style="flex-wrap:wrap">${F.veh.map(v=>`<button data-veh="${esc(v)}">${esc(v.replace('/CV1 PE MAIN 공용',' / CV1 공용'))}</button>`).join('')}</div></div>`;
- if(F.season)h+=`<div class="step"><h3>계절 구분</h3><div class="seg">${['동절기','하절기'].map(v=>`<button data-season="${v}" class="${v===season?'on':''}">${v}</button>`).join('')}</div></div>`;
- if(F.nums){h+=`<div class="step"><h3>공정 관리 항목<span class="req">필수</span></h3><p class="mut" style="margin:0">${esc((cfg.standards[0]||{}).doc_no||'')} 기준</p>`+cfg.standards.map(s=>`<div class="num"><span>${esc(s.item)}<br><small class="mut">${s.target}±${s.tol}${esc(s.unit||'')} · ${esc(s.method||'')}</small></span><input inputmode="decimal" data-num="${esc(s.item)}" data-t="${s.target}" data-tol="${s.tol}" placeholder="${s.target}"><span class="j" data-j="${esc(s.item)}">-</span></div>`).join('')
-  +`<div class="num"><span>외관검사<br><small class="mut">검사기준서 · 육안</small></span><div class="seg" style="grid-column:span 2"><button data-man="OK">OK</button><button data-man="NG">NG</button></div></div></div>`}
- for(const [k,label,req,kind] of F.steps){
-  h+=`<div class="step"><h3>${esc(label)}${req?'<span class="req">필수</span>':''}</h3>
-  ${kind==='scrim'?`<button class="pick" data-cam="scrim" style="width:100%;background:var(--amber);color:#1a0405;border:0">📷 기준점 맞춰 촬영</button><label class="mut" style="display:block;text-align:center;margin-top:6px;font-size:13px;text-decoration:underline">카메라가 안 열리면 사진 선택 (확인필요로 저장)<input type="file" accept="image/*" data-step="scrim" style="display:none"></label>`
-   :`<label class="pick">📷 촬영 / 사진 선택<input type="file" accept="image/*" ${k==='etc'||k==='weld'?'multiple':''} data-step="${k}"></label>`}<div class="th" data-th="${k}"></div>
-  ${kind==='scrim'?`<div class="cmp"><figure>${refUrl?`<img alt="기준 사진" src="${esc(refUrl)}">`:'<div class="mut" style="aspect-ratio:1;display:grid;place-items:center;border:2px dashed var(--line);border-radius:10px">기준 사진 없음</div>'}<figcaption>기준 ${ref?esc(ref.deg)+'°':''}</figcaption></figure><figure><div data-now style="aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center" class="mut">오늘 사진</div><figcaption>오늘</figcaption></figure></div><div data-verdict></div>
-   <p class="mut" style="margin:6px 0 0">화면의 두 원에 양쪽 스틸 BRKT(푸쉬너트 체결부)를 맞추면 "사진을 스캔하세요"와 함께 자동 촬영됩니다. 항상 같은 위치·방향으로 찍히므로 기준 사진과 정확히 비교됩니다.</p>
-   ${['admin','quality'].includes(cfg.role)?`<button class="pick" data-cam="ref" style="width:100%;font-weight:500">기준 사진 ${ref?'교체':'등록'} — 기준점 맞춰 촬영 (관리자·품질)</button>`:''}`:''}</div>`}
- h+=`<div class="step"><h3>메모 (선택)</h3><textarea class="n" id="note" placeholder="특이사항"></textarea></div>
- <label class="row mut" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="isTest" style="width:22px;height:22px"> 시험 기록 (실제 기록에 집계 안 함)</label>
- <button id="save" style="width:100%;min-height:56px;background:var(--red);border:0;font-weight:900;font-size:18px">기록 저장</button><div id="saveMsg" class="mut" style="margin-top:8px"></div>`;
- $('#form').innerHTML=h;
- $('#form').oninput=e=>{const i=e.target.closest('[data-num]');if(!i)return;const v=parseFloat(i.value),t=+i.dataset.t,tol=+i.dataset.tol,j=$(`[data-j="${CSS.escape(i.dataset.num)}"]`);if(isNaN(v)){j.className='j';j.textContent='-';return}const ok=v>=t-tol&&v<=t+tol;j.className='j '+(ok?'ok':'ng');j.textContent=ok?'OK':'NG'};
- $('#form').onclick=e=>{const v=e.target.closest('[data-veh]'),s=e.target.closest('[data-season]'),m=e.target.closest('[data-man]');
-  if(v){veh=v.dataset.veh;v.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===v))}
-  if(s){season=s.dataset.season;s.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===s))}
-  if(m){manual=m.dataset.man;m.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===m))}
-  const c=e.target.closest('[data-cam]');if(c)openCam(async file=>{if(c.dataset.cam==='ref')await setRef(file,line);else await setScrim(file,true,ref)})};
- $('#form').onchange=async e=>{const f=e.target;
-  const k=f.dataset.step;if(!k||!f.files.length)return;
-  if(k==='scrim'){await setScrim(f.files[0],false,ref);return}
-  files[k]=[...f.files];$(`[data-th="${k}"]`).innerHTML=files[k].map(x=>`<img alt="" src="${URL.createObjectURL(x)}">`).join('')};
- $('#save').onclick=save;
-}
-async function setScrim(file,guided,ref){
- files.scrim=[file];const box=$('[data-now]');box.outerHTML=`<img data-now alt="오늘 사진" src="${URL.createObjectURL(file)}">`;
- scrim=await scrimOf(file);scrim.guided=guided;if(ref)scrim.ref_deg=+ref.deg;
- let vd=scrimVerdict(scrim,ref?{deg:+ref.deg}:null);if(!guided&&vd[0]==='ok')vd=['chk',vd[1]+' · 가이드 촬영 아님 — 확인필요'];
- $('[data-verdict]').innerHTML=`<div class="verdict ${vd[0]}">${esc(vd[1])}</div>`;
-}
-async function setRef(file,line){const sc=await scrimOf(file);if(sc.coh<.15){alertMsg('기준 사진의 결 방향이 뚜렷하지 않습니다. 다시 찍어 주세요.');return}
- const path=await upload(file,'ref');const {error}=await sb.rpc('qms_sp_ref_set',{p_line:line,p_vehicle:veh,p_path:path,p_deg:sc.deg,p_coh:sc.coh});if(error){alertMsg(error.message);return}openForm(line)}
-
-/* ---------- 기준점 가이드 카메라: 양쪽 스틸 BRKT를 두 원에 맞추면 자동 촬영 + 하단 워터마크 ---------- */
-const WM='기준점: 양쪽 스틸BRKT부 기준 촬영';
-async function openCam(onShot){
- const ov=document.createElement('div');ov.id='cam';
- ov.innerHTML=`<video playsinline autoplay muted></video>
- <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="4" y="22" width="92" height="56" fill="none" stroke="#ffffff88" stroke-width=".4" stroke-dasharray="2 1.5"/></svg>
- <div class="tg" data-t="0" style="left:16%"></div><div class="tg" data-t="1" style="left:84%"></div>
- <div class="tl" style="left:16%">좌측 스틸 BRKT</div><div class="tl" style="left:84%">우측 스틸 BRKT</div>
- <div class="cmsg">양쪽 스틸 BRKT(푸쉬너트)를 두 원 안에 맞추세요</div>
- <div class="cbar"><button data-c="x">취소</button><button data-c="shot" class="shot" aria-label="직접 촬영"></button><span style="width:72px"></span></div>`;
- document.body.appendChild(ov);const v=ov.querySelector('video'),msg=ov.querySelector('.cmsg');let stream,timer,done=false,steady=0,prev=null;
- const close=()=>{done=true;clearInterval(timer);stream&&stream.getTracks().forEach(t=>t.stop());ov.remove()};
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream}
- catch(e){close();alertMsg('카메라를 열 수 없습니다. 아래 "사진 선택"으로 올려 주세요.');return}
- const small=document.createElement('canvas');small.width=160;small.height=90;const sc=small.getContext('2d',{willReadFrequently:true});
- // 화면에 보이는 영역(가운데 맞춤)과 영상 좌표를 맞춤
- const map=()=>{const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight,k=Math.max(cw/vw,ch/vh);return {vw,vh,ox:(vw-cw/k)/2,oy:(vh-ch/k)/2,sw:cw/k,sh:ch/k}};
- const metal=(d,cx,cy)=>{let mx=0,sum=0,n=0;for(let y=cy-8;y<cy+8;y++)for(let x=cx-8;x<cx+8;x++){if(x<0||y<0||x>=160||y>=90)continue;const i=(y*160+x)*4,b=.299*d[i]+.587*d[i+1]+.114*d[i+2];mx=Math.max(mx,b);sum+=b;n++}return mx>190&&mx-sum/n>55};
- function shoot(auto){if(done)return;msg.textContent='사진을 스캔하세요';msg.classList.add('go');
-  const m=map(),cv=document.createElement('canvas');cv.width=Math.round(m.sw);cv.height=Math.round(m.sh);const c=cv.getContext('2d');c.drawImage(v,m.ox,m.oy,m.sw,m.sh,0,0,cv.width,cv.height);
-  const bh=Math.round(cv.height*.07);c.fillStyle='rgba(0,0,0,.62)';c.fillRect(0,cv.height-bh,cv.width,bh);c.fillStyle='#fff';let fs=Math.round(bh*.48);do{c.font=`700 ${fs}px "Noto Sans KR",sans-serif`;fs--}while(fs>8&&c.measureText(WM).width>cv.width*.92);c.textAlign='center';c.textBaseline='middle';c.fillText(WM,cv.width/2,cv.height-bh/2);
-  cv.toBlob(b=>{const f=new File([b],'scrim.jpg',{type:'image/jpeg'});setTimeout(()=>{close();onShot(f)},auto?650:150)},'image/jpeg',.9)}
- ov.querySelector('.cbar').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='x')close();else shoot(false)};
- timer=setInterval(()=>{if(!v.videoWidth||done)return;const m=map();sc.drawImage(v,m.ox,m.oy,m.sw,m.sh,0,0,160,90);const d=sc.getImageData(0,0,160,90).data;
-  let diff=0;if(prev){for(let i=0;i<d.length;i+=16)diff+=Math.abs(d[i]-prev[i]);diff/=d.length/16}prev=d.slice();
-  const ok=[metal(d,26,45),metal(d,134,45)];ov.querySelectorAll('.tg').forEach((t,i)=>t.classList.toggle('on',ok[i]));
-  if(ok[0]&&ok[1]&&diff<6){steady++;msg.textContent='그대로 유지…';if(steady>=6)shoot(true)}else{steady=0;msg.classList.remove('go');msg.textContent=ok[0]||ok[1]?'반대쪽 스틸 BRKT도 원 안에 맞추세요':'양쪽 스틸 BRKT(푸쉬너트)를 두 원 안에 맞추세요'}},150);
-}
-
-function alertMsg(m){$('#saveMsg').textContent=m;$('#saveMsg').style.color='var(--amber)'}
-async function save(){
- const F=FORMS[curLine];
- if(!veh)return alertMsg('차종을 선택하세요');
- for(const [k,label,req] of F.steps)if(req&&!(files[k]||[]).length)return alertMsg(`${label} 사진이 필요합니다`);
- const vals={};if(F.nums){for(const i of document.querySelectorAll('[data-num]')){if(i.value==='')return alertMsg(`${i.dataset.num} 값을 입력하세요`);vals[i.dataset.num]=parseFloat(i.value)}if(!manual)return alertMsg('외관검사 OK/NG를 고르세요')}
- const b=$('#save');b.disabled=true;b.textContent='사진 올리는 중…';
- try{const photos=[];const ROLE={cond:'조건표',weld:'융착부',scrim:'스크림',test:'시험결과',tool:'공구타입',line:'밀링라인',etc:'기타'};
-  for(const [k] of F.steps)for(const [i,f] of (files[k]||[]).entries())photos.push({role:ROLE[k],path:await upload(f,`${k}-${i}`)});
-  b.textContent='저장 중…';
-  const {data,error}=await sb.rpc('qms_sp_check_create',{p:{line:curLine,vehicle:veh,season:F.season?season:null,vals,scrim:F.steps.some(s=>s[3]==='scrim')?scrim:null,manual,note:$('#note').value.trim(),test:$('#isTest').checked,photos}});
-  if(error)throw error;
-  if(data.critical){$('#critMsg').textContent=data.reasons.join(' / ');$('#crit').hidden=false}
-  await load();await openForm(curLine);alert0(data);
- }catch(e){alertMsg('저장 실패: '+(e.message||e));b.disabled=false;b.textContent='기록 저장'}
-}
-function alert0(d){const x=$('#saveMsg');if(x){x.style.color=d.judgment==='OK'?'var(--ok)':d.judgment==='NG'?'var(--red)':'var(--amber)';x.textContent=`저장 완료 — ${d.judgment==='OK'?'정상':d.judgment}${d.reasons.length?' · '+d.reasons.join(' / '):''}`}}
-$('#critOk').onclick=()=>{$('#crit').hidden=true};
-
 async function load(){
  const {data,error}=await sb.rpc('qms_safety_part_list',{p_from:dkey(from),p_to:dkey(today)});
  if(error){$('#list').innerHTML=`<p class="mut">불러오지 못했습니다: ${esc(error.message.includes('Unauthorized')?'권한이 없는 계정입니다':error.message)}</p>`;return}
@@ -324,7 +169,7 @@ function render(){
  const days=[...Array(14)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()-13+i);return d});
  let h='<span></span>'+days.map(d=>`<span class="h">${d.getMonth()+1}/${d.getDate()}</span>`).join('');let miss=0,ng=0,ok=0;
  for(const [l,name] of LINES){h+=`<span>${esc(name)}</span>`;for(const d of days){const c=cell(m,dkey(d),l);if(c==='miss'&&dkey(d)!==k)miss++;if(c==='ng')ng++;if(c==='ok')ok++;h+=`<span class="c ${c}" title="${dkey(d)} ${esc(name)}">${c==='ok'?'✓':c==='miss'?'!':c==='ng'?'NG':''}</span>`}}
- $('#mx').innerHTML=h;
+ $('#mx').innerHTML=h;$('#mx').parentNode.scrollLeft=99999;
  $('#stat').innerHTML=`<div><span class="mut">기록 완료</span><b style="color:var(--ok)">${ok}</b></div><div><span class="mut">누락</span><b style="color:${miss?'var(--red)':'inherit'}">${miss}</b></div><div><span class="mut">NG</span><b style="color:${ng?'var(--red)':'inherit'}">${ng}</b></div>`;
  if(miss)warn.push(`최근 14일 누락 ${miss}건 — 증빙 공백입니다`);
  const a=$('#alert');a.classList.toggle('on',warn.length>0);a.innerHTML=warn.map(esc).join('<br>');
