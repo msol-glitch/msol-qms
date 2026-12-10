@@ -830,12 +830,11 @@ function openSafety(startLine){
       <div class="thumbs" id="xth"></div><div id="xpm"></div></div>
     <div class="sec" id="xse" hidden><div class="st" style="font-size:13px">계절 구분 <small>필수</small></div><div class="chips" id="xsn"><button type="button" data-v="동절기">❄ 동절기</button><button type="button" data-v="하절기">☀ 하절기</button></div></div>
     <div class="sec" id="xsc" hidden><div class="st" style="font-size:13px">흰색 스크림 방향 <small>필수 · 세로 정상 / 가로 = 중대결함</small></div>
-      <button type="button" class="btn" id="xcam" style="background:#B45309">📷 기준점 맞춰 촬영 (양쪽 스틸 BRKT)</button>
-      <label class="muted" style="display:block;text-align:center;font-size:12.5px;text-decoration:underline;margin-top:6px">카메라가 안 열리면 앨범에서 선택 (가이드 촬영 아님으로 기록)<input type="file" accept="image/*" id="xcf" class="vh"></label>
-      <div class="scmp"><figure><div id="xref" class="scbox">기준 사진 없음</div><figcaption>기준</figcaption></figure><figure><div id="xnow" class="scbox">오늘 사진</div><figcaption>오늘</figcaption></figure></div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn" style="display:flex;align-items:center;justify-content:center;background:#B45309">📷 가까이 촬영<input type="file" accept="image/*" capture="environment" id="xcam" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🖼 앨범<input type="file" accept="image/*" id="xcf" class="vh"></label></div>
+      <div class="scmp" style="grid-template-columns:1fr"><figure><div id="xnow" class="scbox" style="aspect-ratio:4/3">오늘 사진</div><figcaption>오늘 스크림</figcaption></figure><div id="xref" hidden></div></div>
       <div id="xsv2"></div>
-      <div class="muted" style="font-size:12px;margin-top:4px">두 원에 양쪽 스틸 BRKT(푸쉬너트 체결부)를 맞추면 "사진을 스캔하세요"와 함께 자동 촬영됩니다. 사진 하단에 기준점 워터마크가 남습니다.</div>
-      <button type="button" class="btn ghost" id="xrefb" hidden style="margin-top:6px">기준 사진 등록/교체 — 기준점 맞춰 촬영 (관리자·품질)</button></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">흰색 스크림 결이 화면에 꽉 차게 <b>가까이</b> 찍으세요. 결이 <b>세로줄이면 정상(OK)</b>, 가로줄이면 중대결함입니다. (12-11 대표: 기준점·기준선 없이 근접 사진 세로줄 = OK)</div>
+      <button type="button" class="btn ghost" id="xrefb" hidden></button></div>
     <div class="sec" id="xml" hidden><div class="st" style="font-size:13px">밀링 사진 <small>필수 · 공구 타입 · 밀링 라인</small></div>
       <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🔩 공구 타입<input type="file" accept="image/*" capture="environment" id="xtool" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🏭 밀링 라인<input type="file" accept="image/*" capture="environment" id="xmline" class="vh"></label></div>
       <div class="thumbs" id="xmth"></div></div>
@@ -886,23 +885,23 @@ function openSafety(startLine){
     }catch(err){msg(m,"err",id?`기록 #${id}은 저장됐지만 사진 첨부 실패: ${err.message} (이력 보기에서 사진 덧붙이기)`:"저장 실패: "+err.message);b.disabled=false;b.textContent="저장";}};
   /* ---------- 12-07 추가: 스크림 방향(PAB 2차종)·밀링 사진·계절 ---------- */
   const X={scrim:null,season:null,ref:null,scrimFile:null,tool:null,mline:null,added:false};
-  const vdOf=(sc,ref)=>{if(!sc)return null;if(sc.coh<.15)return ["chk","판정 불가 — 다시 찍거나 육안 확인"];const diff=ref?Math.min(Math.abs(sc.deg-ref),180-Math.abs(sc.deg-ref)):null;
-    if(Math.abs(sc.deg-90)>60||(diff!=null&&diff>60))return ["ng",`가로 방향 의심 (${sc.deg}°) — 중대결함`];if(Math.abs(sc.deg-90)>30)return ["chk",`기울어짐 ${sc.deg}° — 육안 확인`];return ["ok",`세로 방향 정상 (${sc.deg}°)`];};
-  const showNow=async(file,guided)=>{X.scrimFile=file;$("#xnow").innerHTML=`<img alt="오늘 스크림" src="${URL.createObjectURL(file)}">`;const sc=await scrimOf(file);sc.guided=guided;if(X.ref&&X.ref.deg!=null)sc.ref_deg=+X.ref.deg;X.scrim=sc;
-    let v=vdOf(sc,X.ref?+X.ref.deg:null);if(!guided&&v[0]==="ok")v=["chk",v[1]+" · 가이드 촬영 아님"];$("#xsv2").innerHTML=`<div class="scv ${v[0]}">${esc(v[1])}</div>`;};
+  const vdOf=(sc)=>{if(!sc)return null;if(sc.coh<.15)return ["chk","결이 흐림 — 더 가까이 다시 찍거나 육안 확인"];
+    if(Math.abs(sc.deg-90)>60)return ["ng",`가로 방향 의심 (${sc.deg}°) — 중대결함`];if(Math.abs(sc.deg-90)>30)return ["chk",`기울어짐 ${sc.deg}° — 육안 확인`];return ["ok",`세로 방향 정상 (${sc.deg}°)`];};
+  const showNow=async(file,guided)=>{X.scrimFile=file;$("#xnow").innerHTML=`<img alt="오늘 스크림" src="${URL.createObjectURL(file)}">`;const sc=await scrimOf(file);sc.close=true;X.scrim=sc;
+    let v=vdOf(sc);$("#xsv2").innerHTML=`<div class="scv ${v[0]}">${esc(v[1])}</div>`;};
   const extSel=async()=>{const isS=SCRIM_LINES.includes(line);$("#xsc").hidden=!isS;$("#xml").hidden=line!=="밀링스코어링";$("#xse").hidden=line!=="사출 CV1 PE PAB";
     X.scrim=null;X.scrimFile=null;X.ref=null;$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
     $("#xrefb").hidden=!["admin","quality"].includes(me?.role);
-    if(isS){try{const c=await rpc("qms_sp_config",{p_line:line});X.ref=(c.refs||[])[0]||null;if(X.ref){$("#xref").innerHTML=`<img alt="기준 스크림" src="${await fileUrl(X.ref.path)}">`;}}catch(e){}}};
+    $("#xrefb").hidden=true;};
   const extCheck=text=>{if(line==="사출 CV1 PE PAB"&&!X.season)return "동절기 / 하절기를 고르세요";
-    if(SCRIM_LINES.includes(line)){if(!X.scrim)return "흰색 스크림 방향 사진을 기준점 맞춰 찍어주세요";if(vdOf(X.scrim,X.ref?+X.ref.deg:null)[0]==="ng"&&text.length<2)return "스크림 가로 — 중대결함입니다. 조치 내용(생산 중지·LOT 격리 등)을 적어주세요";}
+    if(SCRIM_LINES.includes(line)){if(!X.scrim)return "흰색 스크림을 가까이 찍어주세요";if(vdOf(X.scrim)[0]==="ng"&&text.length<2)return "스크림 가로 — 중대결함입니다. 조치 내용(생산 중지·LOT 격리 등)을 적어주세요";}
     if(line==="밀링스코어링"&&(!X.tool||!X.mline))return "공구 타입 · 밀링 라인 사진을 찍어주세요";return "";};
   const extPhotos=()=>{if(X.added)return;const add=f=>f&&photos.push({blob:f,url:URL.createObjectURL(f),type:f.type||"image/jpeg"});
     if(SCRIM_LINES.includes(line))add(X.scrimFile);if(line==="밀링스코어링"){add(X.tool);add(X.mline);}X.added=true;};
   $("#xsn").onclick=e=>{const b=e.target.closest("button");if(!b)return;X.season=b.dataset.v;[...$("#xsn").children].forEach(x=>x.classList.toggle("on",x===b));};
-  $("#xcam").onclick=()=>openCam(f=>showNow(f,true),t=>msg($("#xmsg"),"err",t));
+  $("#xcam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)showNow(await shrink(f,2560,.9),true);};
   $("#xcf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)showNow(await shrink(f,2560,.9),false);};
-  $("#xrefb").onclick=()=>openCam(async f=>{const sc=await scrimOf(f);if(sc.coh<.15)return msg($("#xmsg"),"err","기준 사진의 결이 뚜렷하지 않습니다. 다시 찍어주세요");
+  if(false)$("#xrefb").onclick=()=>openCam(async f=>{const sc=await scrimOf(f);if(sc.coh<.15)return msg($("#xmsg"),"err","기준 사진의 결이 뚜렷하지 않습니다. 다시 찍어주세요");
     try{const p=`${uidOf()}/sf/ref-${Date.now()}.jpg`;await upload(p,f,"image/jpeg");await rpc("qms_sp_ref_set",{p_line:line,p_vehicle:null,p_path:p,p_deg:sc.deg,p_coh:sc.coh});msg($("#xmsg"),"ok","기준 사진을 등록했습니다");extSel();}catch(err){msg($("#xmsg"),"err","기준 사진 등록 실패: "+err.message);}},t=>msg($("#xmsg"),"err",t));
   const mth=()=>{$("#xmth").innerHTML=[["공구 타입",X.tool],["밀링 라인",X.mline]].filter(x=>x[1]).map(([l,f])=>`<div class="t"><img alt="${l}" src="${URL.createObjectURL(f)}"><small style="display:block;text-align:center">${l}</small></div>`).join("");};
   $("#xtool").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){X.tool=await shrink(f,2560,.9);mth();}};
