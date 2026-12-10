@@ -809,6 +809,41 @@ async function openCam(onShot,onErr){
 }
 
 
+/* ---------- 12-11: 안전부품 판단 기준표 — 점검의 근거. 측정값 기준은 서버 현행 기준값을 그대로 보여줌 ---------- */
+async function showCriteria(){
+  const P=redPop("📋 안전부품 판단 기준표","본 기준에 의해 안전부품 점검을 실시한다",true);const B=P.body;
+  B.innerHTML=`<div class="muted">기준 불러오는 중…</div>`;
+  let st=[];try{st=await rpc("qms_safety_standards",{p_line:null});}catch(e){}
+  const T=(h,rows)=>`<div class="tw"><table class="lg"><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const lines=[...new Set(st.map(x=>x.line))];
+  B.innerHTML=`<div class="warnline" style="font-size:14px">㈜엠솔루션은 아래 판단 기준에 의해 안전부품(SP3k PAB융착 · 사출 CV1 PE PAB · 밀링스코어링) 일상 점검을 실시한다.</div>
+    <div class="muted" style="font-size:12.5px">판정은 입력값·사진을 기준으로 서버가 자동으로 하며 화면에서 바꿀 수 없다. 기준이 바뀌어도 지난 점검은 당시 기준과 판정으로 보존된다.</div>
+    <div class="sec"><div class="st">1. 측정값 기준 <small>현행 등록 기준 · 범위 안 OK / 벗어나면 NG</small></div>
+      ${st.length?T(["라인","항목","기준 (허용 범위)","근거 문서"],st.map(x=>[esc(x.line),`<b>${esc(x.item)}</b>`,`<b>${esc(x.nominal||"")}</b><br><span class="muted">${x.lo??"-"} ~ ${x.hi??"-"} ${esc(x.unit||"")}</span>`,esc(x.doc||"")])):`<div class="muted">등록된 기준값을 불러오지 못했습니다</div>`}
+      ${st.some(x=>/^(LHD|RHD)/.test(x.item))?`<div class="muted" style="font-size:12px;margin-top:4px">SP3k PAB융착: LHD·RHD를 동시에 하지 않으므로 그날 작업한 쪽 1개만 측정한다.</div>`:""}</div>
+    <div class="sec"><div class="st">2. 흰색 스크림 방향 판정 <small>SP3k PAB융착 · 사출 CV1 PE PAB</small></div>
+      ${T(["결 방향 (근접 사진)","각도","판정","조치"],[
+        ["<b>세로줄</b>","60° ~ 120° (90° ±30°)",'<b style="color:var(--ok)">✅ OK</b>',"-"],
+        ["기울어짐","30~60° / 120~150°",'<b style="color:#B45309">⚠ 육안 확인</b>',"저장 가능 · 담당자가 실물 재확인"],
+        ["<b>가로줄</b>","0~30° / 150~180°",'<b style="color:var(--ng)">🚨 중대결함 (NG)</b>',"생산 중지 · 해당 LOT 격리 · 품질·대표 즉시 보고 · 조치 내용 필수"],
+        ["결 흐림","정렬도 0.15 미만",'<b style="color:#B45309">판정 불가</b>',"더 가까이 다시 촬영 또는 육안 확인"]])}
+      <div class="muted" style="font-size:12px;margin-top:4px">촬영: 흰색 스크림 결이 화면에 꽉 차게 <b>가까이</b> 찍는다. 카메라·앨범 사진 동일 인정. 기준점·기준 사진 비교는 사용하지 않는다(12-11 개정).</div></div>
+    <div class="sec"><div class="st">3. 라인별 점검 방법</div>
+      ${T(["라인","주기","입력 · 판정","필수 사진"],[
+        ["<b>SP3k PAB융착</b>","매일 1회","작업한 쪽(LHD 또는 RHD) 용착 깊이 → 자동 판정 + 스크림 방향","조건 화면 · 스크림 근접"],
+        ["<b>사출 CV1 PE PAB</b>","생산하는 날 1회","계절(동절기/하절기) 선택 · 중량·변방지그 온도·시간 → 자동 판정 + 스크림 방향","조건 화면 · 스크림 근접"],
+        ["<b>밀링스코어링</b>","매일 1회","엔드밀 그룹(SP3k 단독 / MV1/CV1 PE) 선택 · 정상/이상 사람 판정 (기준값 등록 시 자동 판정 전환)","조건 화면 · 공구 타입 · 밀링 라인"]])}</div>
+    <div class="sec"><div class="st">4. 공통 규칙</div>
+      <ol style="margin:0;padding-left:20px;line-height:1.7;font-size:13.5px">
+        <li>점검은 <b>당일 날짜로만</b> 저장한다(소급 입력 불가).</li>
+        <li>사진 없이는 저장할 수 없다(증빙).</li>
+        <li>NG·이상·중대결함은 <b>조치 내용</b>을 적어야 저장된다. 조치 결과(재측정·사진)는 해당 건 '추가 이력'에 이어서 남긴다.</li>
+        <li>원본 측정 기록은 <b>MES</b>(금형교환 시 확인 포함)이며, 본 점검은 일 1회 일상 점검 증빙이다.</li>
+        <li>기록은 지우지 않고 정정 이력으로 남긴다. 기준값 변경은 대표·품질만 가능하며 이전 기준은 종료 처리로 보존한다.</li></ol></div>
+    <div class="sec"><div class="st">5. 개정 이력</div>
+      ${T(["일자","내용"],[["2026-11-21","SP3k PAB 용착 깊이 0.8±0.1mm 자동 판정, 일 1회, 당일 저장"],["2026-11-23","PAB는 작업한 쪽(LHD/RHD) 1개만 점검"],["2026-12-07","사출 CV1 PE PAB 추가, 스크림 방향 판정 도입"],["2026-12-11","스크림: 기준점·기준 사진 비교 폐지 → 근접 사진 세로줄 OK"]])}</div>
+    <div class="row noprint"><button class="btn" id="cpr">🖨 인쇄 / PDF</button><button class="btn ghost" id="ccl">✕ 닫기</button></div>`;
+  B.querySelector("#cpr").onclick=()=>window.print();B.querySelector("#ccl").onclick=P.close;}
 /* ---------- 안전부품: 빨간 별도 팝업 (일반 기록과 구분, 강하게) ---------- */
 function redPop(title,sub,wide){const o=document.createElement("div");o.className="rpop";o.innerHTML=`<div class="rp ${wide?"wide":""}" role="dialog" aria-modal="true"><div class="rp-h"><div>${title}<small>${sub||""}</small></div><button type="button" class="rpx">✕ 닫기</button></div><div class="rp-b"></div></div>`;
   document.querySelectorAll(".rpop").forEach(x=>x.classList.add("under"));document.body.appendChild(o);document.body.classList.add("rpo");
@@ -821,6 +856,7 @@ function openSafety(startLine){
   /* 11-23 대표: PAB는 LHD·RHD를 동시에 하지 않음 — 그날 작업한 쪽 하나만 점검(오늘 LHD, 내일 RHD 이어서) */
   const inputs=()=>[...B.querySelectorAll("input[data-sid]")].filter(i=>!i.closest(".sv").hidden);const prevPaste=pasteTarget;
   B.innerHTML=`<div class="warnline">⚠ 안전규제 부품 — 기준 벗어나면 즉시 NG. 오늘 날짜로만 저장됩니다.</div>
+    <button type="button" class="btn ghost" id="xcrit" style="min-height:40px">📋 판단 기준표 — 이 기준에 의해 점검합니다</button>
     <div class="sec"><div class="st" style="font-size:13px">라인</div><div class="chips" id="xl">${SAFETY_LINES_ALL.map(l=>`<button type="button" data-v="${esc(l)}">${esc(l)}</button>`).join("")}</div><div id="xt" class="muted" style="font-size:12.5px;margin-top:6px"></div>
       <div id="xpw" hidden><div class="st" style="font-size:13px;margin-top:10px">엔드밀 <small>오늘 점검한 엔드밀 그룹</small></div><div class="chips" id="xp">${SAFETY_PRODUCTS.map(v=>`<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div></div></div>
     <div class="sec" id="xv"></div>
@@ -856,6 +892,7 @@ function openSafety(startLine){
     B.querySelectorAll("input[data-sid]").forEach(i=>i.oninput=live);
     const xs=$("#xs");if(xs)xs.onclick=e=>{const b=e.target.closest("button");if(!b)return;side=b.dataset.v;[...xs.children].forEach(x=>x.classList.toggle("on",x===b));
       B.querySelectorAll(".sv[data-side]").forEach(r=>{r.hidden=!!r.dataset.side&&r.dataset.side!==side;if(r.hidden){const i=r.querySelector("input");i.value="";}});live();const i=inputs()[0];if(i)i.focus();};};
+  $("#xcrit").onclick=()=>showCriteria();
   $("#xl").onclick=e=>{const b=e.target.closest("button");if(!b)return;line=b.dataset.v;sel();};
   $("#xp").onclick=e=>{const b=e.target.closest("button");if(!b)return;prod=b.dataset.v;[...$("#xp").children].forEach(x=>x.classList.toggle("on",x===b));};
   $("#xj").onclick=e=>{const b=e.target.closest("button");if(!b)return;judge=b.dataset.v;[...$("#xj").children].forEach(x=>x.classList.toggle("on",x===b));};
@@ -917,10 +954,11 @@ async function viewLedger(startLine){
       <label>라인<select id="gl"><option value="">전체</option>${SAFETY_LINES_ALL.map(l=>`<option>${esc(l)}</option>`).join("")}</select></label></div>
     <div class="chips noprint" id="gq"><button type="button" data-q="m0">이번 달</button><button type="button" data-q="m1">지난 달</button><button type="button" data-q="y">올해</button><button type="button" data-q="all">전체</button></div>
     <label class="check muted noprint" style="min-height:28px;font-size:12.5px"><input type="checkbox" id="gtst" style="width:16px;height:16px"> 연습용 기록도 보기</label>
+    <button type="button" class="btn ghost noprint" id="gcrit" style="min-height:40px">📋 판단 기준표 보기</button>
     <div class="row noprint"><button class="btn" id="gpr">🖨 인쇄 / PDF</button><button class="btn ghost" id="gcsv">⬇ 엑셀(CSV)</button></div>
     <div id="gm"></div><div id="gb"></div>
     <button class="btn ghost noprint" id="gback">✕ 닫기</button></div>`;
-  $("#gback").onclick=P.close;if(startLine)$("#gl").value=startLine;
+  $("#gback").onclick=P.close;$("#gcrit").onclick=()=>showCriteria();if(startLine)$("#gl").value=startLine;
   let rows=[];
   const iso=d=>ymd(d);
   $("#gq").onclick=e=>{const b=e.target.closest("button");if(!b)return;const y=now.getFullYear(),mo=now.getMonth();let f,t=iso(now);
@@ -942,6 +980,7 @@ async function viewLedger(startLine){
       <div class="kpi" style="margin-top:8px"><div><b>${rows.length.toLocaleString("ko-KR")}</b>점검 기록(건)</div><div><b>${cd.toLocaleString("ko-KR")}</b>점검한 날(라인×일)</div><div class="${ng?"ng":""}"><b>${ng}</b>NG(건)</div><div class="${miss.some(m=>m[1].length)?"ng":""}"><b>${miss.reduce((a,m)=>a+m[1].length,0)}</b>미점검일(일요일·첫 점검 전 제외)</div></div>
       ${miss.some(m=>m[1].length)?`<div class="muted" style="font-size:12px;margin-top:6px">${miss.filter(m=>m[1].length).map(([l,d])=>`<b>${esc(l)}</b> 미점검: ${d.map(x=>x.slice(5)).join(", ")}`).join("<br>")}<br>※ 휴무·비가동일이면 사유를 해당 날짜 기록으로 남겨두세요.</div>`:""}
       <div class="lastl" style="margin-top:6px;font-size:12.5px">기간 내 마지막 점검(쪽·엔드밀별): ${sfLastHTML(sfLast(rows))}</div>
+      <div class="mesnote">📋 본 점검은 「안전부품 판단 기준표」(측정값 기준·스크림 방향 판정·라인별 점검 방법)에 의해 실시하며, 판정은 서버가 자동으로 한다.</div>
       <div class="mesnote">📌 원본 측정 기록: <b>MES</b> (금형교환 시 확인 포함) · 본 대장: <b>일 1회 일상 점검 증빙</b> (조건 화면 사진 + 측정값, 서버 자동 판정)</div>
       <div class="tw" style="margin-top:10px"><table class="lg"><thead><tr><th>No</th><th>점검일시</th><th>라인</th><th>구분</th><th>측정값 (기준)</th><th>판정</th><th>조건 화면 사진</th><th>점검자</th><th>비고</th></tr></thead><tbody>
       ${rows.length?rows.map((r,i)=>{const im=r.media.filter(m=>!(m.mime||"").startsWith("audio")&&!isHeic(m.mime));const memo=(r.text.split(" · ").slice(1).join(" · ")||(r.values.length?"":r.text.replace(/^판정:\s*\S+\s*(\[[^\]]*\]\s*)?(—\s*)?/,"")));
