@@ -173,6 +173,8 @@ input.pastday{background:#FFF7E6;border-color:#E2B35A;font-weight:700}
 #cam .tg{position:absolute}.sflink{float:right;font-size:12.5px;font-weight:700;color:#fff;background:#B91C1C;border-radius:20px;padding:3px 10px;text-decoration:none}
 .scmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.scmp figure{margin:0}.scmp figcaption{text-align:center;font-size:12px;color:#7F1D1D}
 .scbox{aspect-ratio:1;border:2px dashed #FCA5A5;border-radius:10px;display:grid;place-items:center;font-size:12.5px;color:#991B1B;overflow:hidden}.scbox img{width:100%;height:100%;object-fit:cover}
+/* 12-30 대표: 찍은 구도 그대로 — 사진을 자르지 않고 원래 비율로 가운데 표시 */
+.scbox.fit{aspect-ratio:auto!important;display:flex;justify-content:center;align-items:center;background:#1F1F1F;border-style:solid}.scbox.fit img,.scbox.fit canvas{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:70vh;object-fit:contain}
 .scv{margin-top:8px;border-radius:10px;padding:10px;font-weight:800;text-align:center}.scv.ok{background:#DCFCE7;color:#14532D}.scv.ng{background:#B91C1C;color:#fff}.scv.chk{background:#FEF3C7;color:#92400E}
 #cam{position:fixed;inset:0;z-index:60;background:#000}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -933,10 +935,10 @@ function openSafety(startLine){
   /* 12-30 대표: 각도 숫자는 필요 없음 — 물결무늬가 세로면 무조건 OK, 가로면 NG */
   const vdOf=(sc)=>{if(!sc)return null;if(sc.coh<.15)return ["chk","무늬가 흐려서 판단이 안 됩니다 — 더 가까이 다시 찍어주세요"];
     return Math.abs(sc.deg-90)>45?["ng","⛔ NG — 물결무늬 가로 (중대결함)"]:["ok","✅ OK — 물결무늬 세로"];};
-  const showNow=async(file,guided)=>{X.scrimFile=file;$("#xnow").innerHTML=`<img alt="오늘 스크림" src="${URL.createObjectURL(file)}">`;const sc=await scrimOf(file);sc.close=true;X.scrim=sc;
+  const showNow=async(file,guided)=>{X.scrimFile=file;$("#xnow").classList.add("fit");$("#xnow").innerHTML=`<img alt="오늘 스크림" src="${URL.createObjectURL(file)}">`;const sc=await scrimOf(file);sc.close=true;X.scrim=sc;
     let v=vdOf(sc);$("#xsv2").innerHTML=`<div class="scv ${v[0]}" style="font-size:18px">${esc(v[1])}</div>`;};
   const extSel=async()=>{const isS=SCRIM_LINES.includes(line);$("#xsc").hidden=!isS;$("#xtl").hidden=line!=="SP3k PAB융착";WL.f=null;$("#xtlt").innerHTML="";$("#xml").hidden=line!=="밀링스코어링";$("#xse").hidden=line!=="사출 CV1 PE PAB";
-    X.scrim=null;X.scrimFile=null;X.ref=null;$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
+    X.scrim=null;X.scrimFile=null;X.ref=null;$("#xnow").classList.remove("fit");$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
     $("#xrefb").hidden=!["admin","quality"].includes(me?.role);
     $("#xrefb").hidden=true;};
   const extCheck=text=>{if(line==="사출 CV1 PE PAB"&&!X.season)return "동절기 / 하절기를 고르세요";
@@ -992,7 +994,7 @@ function tapeState(T){if(!T)return ["chk","점검 정보를 불러오지 못했�
   return ["ng",new Date(Date.now()+9*36e5).getUTCDay()===1?"⬜ 오늘(월) 점검하는 날 · 아직 안 함 → 융착 설비 검증 안 됨":"⛔ 이번 주 미점검 → 융착 설비 검증 안 됨"];}
 function drawPick(box,D,c,extra){const v=document.createElement("canvas");v.width=D.W;v.height=D.H;const x=v.getContext("2d");x.drawImage(D.c,0,0);
   if(c){const R=Math.min(D.W,D.H)*.16;x.lineWidth=3;x.strokeStyle="#FACC15";x.beginPath();x.arc(c.x*D.W,c.y*D.H,R,0,Math.PI*2);x.stroke();x.lineWidth=1.5;x.strokeStyle="#111";x.beginPath();x.arc(c.x*D.W,c.y*D.H,R+2.5,0,Math.PI*2);x.stroke();}
-  if(extra)extra(x);v.style.cssText="width:100%;height:100%;object-fit:contain;display:block;cursor:crosshair";box.innerHTML="";box.appendChild(v);return v;}
+  if(extra)extra(x);v.style.cursor="crosshair";box.classList.add("fit");box.innerHTML="";box.appendChild(v);return v;}
 const relXY=(v,e)=>{const b=v.getBoundingClientRect();return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))};};
 async function openTape(){
   const P=redPop("🛡 주간 테프론 테이프 점검","SP3 LHD 지그 코너 · 주 1회(월요일 PAB 융착 때) · 찍으면 바로 판정",true);const B=P.body,q=s=>B.querySelector(s);
@@ -1019,7 +1021,7 @@ async function openTape(){
       <div class="scmp"><figure><div class="scbox" id="rnw">코너 근접</div><figcaption>노란 원 = 테이프(누르면 옮김)</figcaption></figure><figure><div class="scbox" id="rwb">지그 전체</div><figcaption>선택</figcaption></figure></div>
       <div id="rvd"></div><button class="btn" id="rsv" style="margin-top:8px">기준 사진으로 등록</button><div id="rmsg"></div></details>`:""}
     <div class="sec"><div class="st" style="font-size:13px">최근 점검</div><div id="trc" class="muted" style="font-size:12.5px">-</div></div>`;
-  if(T.master)fileUrl(T.master.path).then(u=>{q("#tmb").innerHTML=`<img alt="마스터" src="${u}">`;}).catch(()=>{q("#tmb").textContent="기준 사진 열람 불가";});
+  if(T.master)fileUrl(T.master.path).then(u=>{q("#tmb").classList.add("fit");q("#tmb").innerHTML=`<img alt="마스터" src="${u}">`;}).catch(()=>{q("#tmb").textContent="기준 사진 열람 불가";});
   const rc=T.recent||[];q("#trc").innerHTML=rc.length?rc.map(r=>`<div style="padding:5px 0;border-bottom:1px solid #F3D3D3"><b style="color:${r.final==="NG"?"var(--ng)":"var(--ok)"}">${r.final}</b>${r.auto!==r.final?` <span>(자동 ${esc(r.auto)})</span>`:""} · ${new Date(r.at).toLocaleString("ko-KR",{month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit"})}${r.test?" · 연습":""}<br><span>${esc(r.reason||"")}${r.purple?` · <b style="color:var(--ng)">${esc(r.purple)}</b>`:""}${r.memo?` · ${esc(r.memo)}`:""}</span></div>`).join(""):"아직 점검 기록이 없습니다";
   const verdict=()=>{if(!S.D)return;S.st=tapeStats(S.D,S.c);if(S.pw!=null)S.st.pw=S.pw;const v=drawPick(q("#tnw"),S.D,S.c);v.onclick=e=>{S.c=relXY(v,e);verdict();};
     if(!ms){q("#tvd").innerHTML=`<div class="scv chk">기준(마스터) 사진이 없어 판정할 수 없습니다${canRef?" — 아래에서 먼저 등록하세요":" — 관리자·품질에게 등록 요청"}</div>`;S.vd=null;q("#tfj").hidden=true;return;}
@@ -1044,7 +1046,7 @@ async function openTape(){
   const rdraw=()=>{if(!M.D)return;const v=drawPick(q("#rnw"),M.D,M.c);v.onclick=e=>{M.c=relXY(v,e);rdraw();};const s=tapeStats(M.D,M.c);
     q("#rvd").innerHTML=`<div class="scv ${s.gold>=.05?"ok":"chk"}">${s.gold>=.05?`노란 원 안 금색 테이프 ${Math.round(s.gold*100)}% — 등록 가능`:"노란 원 안에 금색 테이프가 거의 없습니다. 원을 테이프 위로 옮기거나 다시 찍으세요"}</div>`;};
   q("#rcam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;M.f=await shrink(f,1600,.88);M.D=await imgOf(M.f);M.c=tapeCenter(M.D);rdraw();};
-  q("#rwh").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;M.wf=await shrink(f,1600,.88);q("#rwb").innerHTML=`<img alt="지그 전체" src="${URL.createObjectURL(M.wf)}">`;};
+  q("#rwh").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;M.wf=await shrink(f,1600,.88);q("#rwb").classList.add("fit");q("#rwb").innerHTML=`<img alt="지그 전체" src="${URL.createObjectURL(M.wf)}">`;};
   q("#rsv").onclick=async()=>{const m=q("#rmsg");if(!M.D)return msg(m,"err","코너 근접 사진을 찍어주세요");const s=tapeStats(M.D,M.c);if(s.gold<.05)return msg(m,"err","노란 원 안에 금색 테이프가 거의 없습니다");
     if(M.wf)s.pw=purpleWear(await imgOf(M.wf));const b=q("#rsv");b.disabled=true;b.textContent="등록 중…";
     try{const u=uidOf(),ts=Date.now(),p1=`${u}/sf/tape/ref-${ts}_c.jpg`;await upload(p1,M.f,"image/jpeg");let p2=null;if(M.wf){p2=`${u}/sf/tape/ref-${ts}_w.jpg`;await upload(p2,M.wf,"image/jpeg");}
