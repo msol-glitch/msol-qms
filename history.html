@@ -146,6 +146,7 @@ input.pastday{background:#FFF7E6;border-color:#E2B35A;font-weight:700}
 .kinds button:last-child:nth-child(odd){grid-column:1/-1;border-color:#9BB8AA;background:#F3F8F5}.kinds button.on:last-child:nth-child(odd){background:var(--ink);border-color:var(--ink);color:#fff}
 .sfb{background:#fff;border:1px solid #9BB8AA;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.sfh{font-weight:700;color:var(--ink);font-size:14px}.sfh small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
 .sfl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sfi{font:inherit;text-align:left;border:1px dashed #E2B35A;background:#FFFBF2;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.sfw{grid-column:1/-1}.sfw small{font-weight:400;color:var(--muted);font-size:11.5px}.sfi.bad{border:2px solid #B91C1C!important;background:#FEE2E2!important}.sfi.bad span{color:#991B1B;font-weight:700}
 .sfi b{font-size:13.5px}.sfi span{font-size:12px;color:#8A5A00}.sfi.done{border:1px solid #9BC9AF;background:#EEF7F1}.sfi.done span{color:var(--ok)}
 .pill.안전부품{background:#B91C1C;color:#fff}.card.안전부품{border-left:5px solid #B91C1C;background:#FEF2F2}.ht tr.sfrow td{background:#FEF2F2}.ht tr.sfrow td:first-child{box-shadow:inset 4px 0 0 #B91C1C}#kf button[data-v="안전부품 점검"]{border-color:#B91C1C;color:#B91C1C;background:#FEF2F2}#kf button[data-v="안전부품 점검"].on{background:#B91C1C;color:#fff}
 .sfsum{border:2px solid #B91C1C;background:#FEF2F2;border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer}.sfsum h3{margin:0 0 6px;color:#B91C1C;font-size:15px;display:flex;justify-content:space-between;align-items:center}.sfsum .k4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sfsum .k4 div{background:#fff;border:1px solid #FCA5A5;border-radius:8px;padding:6px 4px;text-align:center;font-size:11.5px;color:#7F1D1D}.sfsum .k4 b{display:block;font-size:18px;color:#1f2937}.sfsum .k4 .bad b{color:#B91C1C}.sfsum .lastl{margin-top:6px;font-size:12px;color:#7F1D1D;line-height:1.6}.sfsum .lastl b{color:#1f2937}.sfsum .old,.lastl .old{color:#B91C1C;font-weight:800}
@@ -172,6 +173,8 @@ input.pastday{background:#FFF7E6;border-color:#E2B35A;font-weight:700}
 #cam .tg{position:absolute}.sflink{float:right;font-size:12.5px;font-weight:700;color:#fff;background:#B91C1C;border-radius:20px;padding:3px 10px;text-decoration:none}
 .scmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.scmp figure{margin:0}.scmp figcaption{text-align:center;font-size:12px;color:#7F1D1D}
 .scbox{aspect-ratio:1;border:2px dashed #FCA5A5;border-radius:10px;display:grid;place-items:center;font-size:12.5px;color:#991B1B;overflow:hidden}.scbox img{width:100%;height:100%;object-fit:cover}
+/* 12-30 대표: 찍은 구도 그대로 — 사진을 자르지 않고 원래 비율로 가운데 표시 */
+.scbox.fit{aspect-ratio:auto!important;display:flex;justify-content:center;align-items:center;background:#1F1F1F;border-style:solid}.scbox.fit img,.scbox.fit canvas{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:70vh;object-fit:contain}
 .scv{margin-top:8px;border-radius:10px;padding:10px;font-weight:800;text-align:center}.scv.ok{background:#DCFCE7;color:#14532D}.scv.ng{background:#B91C1C;color:#fff}.scv.chk{background:#FEF3C7;color:#92400E}
 #cam{position:fixed;inset:0;z-index:60;background:#000}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -374,10 +377,10 @@ const vq=v=>({p_vehicle:v==="*"?"*":v==="공통"?null:v,p_lines:v==="*"||v==="�
 async function loadStats(){try{STATS=await rpc("qms_history_stats");}catch(e){STATS=null;}
   const h=$("#hstat");h.hidden=false;
   h.innerHTML=`<div class="hs-in"><span class="live"></span><b>기록 관리 중</b><span class="hs-sep">|</span><span>엠솔루션 전용 서버<span class="wide-only">(Supabase)</span></span>${STATS?`<span class="hs-sep">|</span><span>누적 <b>${STATS.records.toLocaleString("ko-KR")}</b>건 · 자료 <b>${(STATS.files+STATS.notes).toLocaleString("ko-KR")}</b></span>`:""}</div>`;
-  const sb=$("#safetybar");if(sb)drawSafety(sb);}
+  const sb=$("#safetybar");if(sb)drawSafety(sb);loadTape();}
 function drawSafety(el){const t=STATS?.safety_today||{};
   el.innerHTML=`<div class="sfb"><div class="sfh">🛡 오늘 안전부품 점검 <small>매일 1회 조건 화면 사진</small><a class="sflink" href="safety-parts.html">⚠ 안전부품 이력확인 ›</a></div><div class="sfl">${SAFETY_LINES.map(l=>{const x=t[l];
-    return `<button type="button" class="sfi ${x?"done":""}" data-sl="${esc(l)}"><b>${esc(l)}</b><span>${x?`✅ ${new Date(x.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 완료`:"⬜ 미점검 · 누르면 점검"}</span></button>`;}).join("")}</div></div>`;}
+    return `<button type="button" class="sfi ${x?"done":""}" data-sl="${esc(l)}"><b>${esc(l)}</b><span>${x?`✅ ${new Date(x.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 완료`:"⬜ 미점검 · 누르면 점검"}</span></button>`;}).join("")}${(()=>{const [k,t2]=tapeState(TAPE);return `<button type="button" class="sfi sfw ${k==="ok"?"done":k==="ng"?"bad":""}" data-tape="1"><b>주간 테프론 테이프 <small>SP3 LHD 코너 · 월요일</small></b><span>${esc(TAPE?t2:"불러오는 중…")}</span></button>`;})()}</div></div>`;}
 function render(){
   pasteTarget=null;
   loadStats();
@@ -456,7 +459,7 @@ function viewWrite(preset){
   $("#ln").onclick=e=>{const b=e.target.closest("button");if(!b)return;line=b.dataset.v;if(kind!=="안전부품 점검")store.set("hist_line_"+veh,line);[...$("#ln").children].forEach(x=>x.classList.toggle("on",x===b));if(kind==="안전부품 점검")loadStd();};
   $("#jg").onclick=e=>{const b=e.target.closest("button");if(!b)return;judge=b.dataset.v;[...$("#jg").children].forEach(x=>x.classList.toggle("on",x===b));};
   drawSafety($("#safetybar"));
-  $("#safetybar").onclick=e=>{const b=e.target.closest("[data-sl]");if(b)openSafety(b.dataset.sl);};
+  $("#safetybar").onclick=e=>{if(e.target.closest("[data-tape]"))return openTape();const b=e.target.closest("[data-sl]");if(b)openSafety(b.dataset.sl);};
   const pastSync=()=>{const past=$("#pd").value&&$("#pd").value<ymd(new Date());$("#psbox").hidden=!past;$("#pd").classList.toggle("pastday",!!past);};
   $("#pd").onchange=pastSync;$("#pd").oninput=pastSync;
   const drawTh=()=>{$("#th").innerHTML=photos.map((p,i)=>`<div class="t">${thumb(p)}<button type="button" data-i="${i}" aria-label="삭제">×</button></div>`).join("");};
@@ -768,6 +771,18 @@ function uidOf(){try{return JSON.parse(atob(session.access_token.split(".")[1].r
 /*
    흰 섬유만 골라 밝기 경사의 주 방향(구조 텐서)을 구함. 결 방향 90°=세로, 0°=가로.
    결 정렬도(coh)가 낮으면 판정하지 않고 '확인필요'로 둠 */
+/* 12-30 대표: 사진 속 흰 라인(스크림 띠)이 화면 가운데 오게 — 흰색이 가장 많은 높이를 찾아 그 줄을 가운데로 잘라 보여 주고 판정도 그 부분으로 */
+async function scrimCenter(file,force){ /* force: 0~1 사람이 누른 높이(원본 기준) */
+ const bm=await createImageBitmap(file),BH=bm.height,BW=bm.width;let cyr=force;
+ if(cyr==null){const W=320,H=Math.max(1,Math.round(320*BH/BW));const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(bm,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,row=new Array(H).fill(0);
+  for(let y=0;y<H;y++){let n=0,pv=null;for(let i=y*W*4;i<(y+1)*W*4;i+=4){const v=.299*d[i]+.587*d[i+1]+.114*d[i+2],w=v>150?1:v<90?0:pv;if(pv!==null&&w!==null&&w!==pv)n++;if(w!==null)pv=w;}row[y]=n/W;} /* 흰 줄무늬(흰↔검 바뀜)가 가장 촘촘한 높이 = 스크림 흰 라인 — 흰 라벨에 끌려가지 않게 */
+  const k=Math.max(2,Math.round(H*.03)),sm=row.map((_,y)=>{let sum=0,n=0;for(let j=Math.max(0,y-k);j<=Math.min(H-1,y+k);j++){sum+=row[j];n++;}return sum/n;}),mx=Math.max(...sm);
+  let sw=0,sy=0;sm.forEach((v,y)=>{if(v>=mx*.5){sw+=v;sy+=v*y;}});cyr=sw?sy/sw/H:.5;} /* 줄무늬가 진한 줄들의 무게중심 = 흰 라인 띠 전체의 가운데 */
+ /* 12-30 대표: 저장·표시는 원본 전체(바코드 로트 라벨 보존), 흰 라인 부분은 따로 확대해서 보여 주고 판정 */
+ const ch=Math.round(BH*.3),y0=Math.min(BH-ch,Math.max(0,Math.round(cyr*BH-ch/2)));const o=document.createElement('canvas');o.width=BW;o.height=ch;o.getContext('2d').drawImage(bm,0,y0,BW,ch,0,0,BW,ch);bm.close&&bm.close();
+ const f=await new Promise(ok=>o.toBlob(b=>ok(b?new File([b],'scrim.jpg',{type:'image/jpeg'}):file),'image/jpeg',.9));return {file:f,y0,ch,BH};
+}
 async function scrimOf(file){
  const bmp=await createImageBitmap(file);const W=320,H=Math.round(320*bmp.height/bmp.width);
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(bmp,0,0,W,H);
@@ -822,15 +837,15 @@ async function showCriteria(){
       ${st.length?T(["라인","항목","기준 (허용 범위)","근거 문서"],st.map(x=>[esc(x.line),`<b>${esc(x.item)}</b>`,`<b>${esc(x.nominal||"")}</b><br><span class="muted">${x.lo??"-"} ~ ${x.hi??"-"} ${esc(x.unit||"")}</span>`,esc(x.doc||"")])):`<div class="muted">등록된 기준값을 불러오지 못했습니다</div>`}
       ${st.some(x=>/^(LHD|RHD)/.test(x.item))?`<div class="muted" style="font-size:12px;margin-top:4px">SP3k PAB융착: LHD·RHD를 동시에 하지 않으므로 그날 작업한 쪽 1개만 측정한다.</div>`:""}</div>
     <div class="sec"><div class="st">2. 흰색 스크림 방향 판정 <small>SP3k PAB융착 · 사출 CV1 PE PAB</small></div>
-      ${T(["결 방향 (근접 사진)","각도","판정","조치"],[
-        ["<b>세로줄</b>","60° ~ 120° (90° ±30°)",'<b style="color:var(--ok)">✅ OK</b>',"-"],
-        ["기울어짐","30~60° / 120~150°",'<b style="color:#B45309">⚠ 육안 확인</b>',"저장 가능 · 담당자가 실물 재확인"],
-        ["<b>가로줄</b>","0~30° / 150~180°",'<b style="color:var(--ng)">🚨 중대결함 (NG)</b>',"생산 중지 · 해당 LOT 격리 · 품질·대표 즉시 보고 · 조치 내용 필수"],
-        ["결 흐림","정렬도 0.15 미만",'<b style="color:#B45309">판정 불가</b>',"더 가까이 다시 촬영 또는 육안 확인"]])}
+      ${T(["물결무늬 (근접 사진)","판정","조치"],[
+        ["<b>세로</b>",'<b style="color:var(--ok)">✅ OK</b>',"-"],
+        ["<b>가로</b>",'<b style="color:var(--ng)">🚨 중대결함 (NG)</b>',"생산 중지 · 해당 LOT 격리 · 품질·대표 즉시 보고 · 조치 내용 필수"],
+        ["무늬 흐림",'<b style="color:#B45309">판정 불가</b>',"더 가까이 다시 촬영"]])}
       <div class="muted" style="font-size:12px;margin-top:4px">촬영: 흰색 스크림 결이 화면에 꽉 차게 <b>가까이</b> 찍는다. 카메라·앨범 사진 동일 인정. 기준점·기준 사진 비교는 사용하지 않는다(12-11 개정).</div></div>
     <div class="sec"><div class="st">3. 라인별 점검 방법</div>
       ${T(["라인","주기","입력 · 판정","필수 사진"],[
-        ["<b>SP3k PAB융착</b>","매일 1회","작업한 쪽(LHD 또는 RHD) 용착 깊이 → 자동 판정 + 스크림 방향","조건 화면 · 스크림 근접"],
+        ["<b>SP3k PAB융착</b>","매일 1회","작업한 쪽(LHD 또는 RHD) 용착 깊이 → 자동 판정 + 스크림 방향","조건 화면 · 스크림 근접 (융착 라인은 선택, 증빙 저장만)"],
+        ["<b>SP3 LHD 지그 코너 테프론 테이프</b>","주 1회 (월요일 PAB 융착 때)","마스터 사진 대비 금색 면적·색·번들거림 자동 판정(OK/주의/NG), 주의는 육안 확인. 그 주 OK가 없으면 '융착 설비 검증 안 됨'","코너 근접 (지그 전체는 선택)"],
         ["<b>사출 CV1 PE PAB</b>","생산하는 날 1회","계절(동절기/하절기) 선택 · 중량·변방지그 온도·시간 → 자동 판정 + 스크림 방향","조건 화면 · 스크림 근접"],
         ["<b>밀링스코어링</b>","매일 1회","엔드밀 그룹(SP3k 단독 / MV1/CV1 PE) 선택 · 정상/이상 사람 판정 (기준값 등록 시 자동 판정 전환)","조건 화면 · 공구 타입 · 밀링 라인"]])}</div>
     <div class="sec"><div class="st">4. 공통 규칙</div>
@@ -841,7 +856,7 @@ async function showCriteria(){
         <li>원본 측정 기록은 <b>MES</b>(금형교환 시 확인 포함)이며, 본 점검은 일 1회 일상 점검 증빙이다.</li>
         <li>기록은 지우지 않고 정정 이력으로 남긴다. 기준값 변경은 대표·품질만 가능하며 이전 기준은 종료 처리로 보존한다.</li></ol></div>
     <div class="sec"><div class="st">5. 개정 이력</div>
-      ${T(["일자","내용"],[["2026-11-21","SP3k PAB 용착 깊이 0.8±0.1mm 자동 판정, 일 1회, 당일 저장"],["2026-11-23","PAB는 작업한 쪽(LHD/RHD) 1개만 점검"],["2026-12-07","사출 CV1 PE PAB 추가, 스크림 방향 판정 도입"],["2026-12-11","스크림: 기준점·기준 사진 비교 폐지 → 근접 사진 세로줄 OK"]])}</div>
+      ${T(["일자","내용"],[["2026-11-21","SP3k PAB 용착 깊이 0.8±0.1mm 자동 판정, 일 1회, 당일 저장"],["2026-11-23","PAB는 작업한 쪽(LHD/RHD) 1개만 점검"],["2026-12-07","사출 CV1 PE PAB 추가, 스크림 방향 판정 도입"],["2026-12-11","스크림: 기준점·기준 사진 비교 폐지 → 근접 사진 세로줄 OK"],["2026-12-30","스크림: 각도 표시 없이 물결무늬 세로 OK / 가로 NG · PAB 융착 라인 증빙 사진(선택) 추가 · SP3 LHD 코너 테프론 테이프 주 1회 점검 신설"]])}</div>
     <div class="row noprint"><button class="btn" id="cpr">🖨 인쇄 / PDF</button><button class="btn ghost" id="ccl">✕ 닫기</button></div>`;
   B.querySelector("#cpr").onclick=()=>window.print();B.querySelector("#ccl").onclick=P.close;}
 /* ---------- 안전부품: 빨간 별도 팝업 (일반 기록과 구분, 강하게) ---------- */
@@ -865,6 +880,9 @@ function openSafety(startLine){
       <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📷 촬영<input type="file" accept="image/*" capture="environment" id="xpc" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🖼 앨범<input type="file" accept="image/*" multiple id="xpf" class="vh"></label></div>
       <div class="thumbs" id="xth"></div><div id="xpm"></div></div>
     <div class="sec" id="xse" hidden><div class="st" style="font-size:13px">계절 구분 <small>필수</small></div><div class="chips" id="xsn"><button type="button" data-v="동절기">❄ 동절기</button><button type="button" data-v="하절기">☀ 하절기</button></div></div>
+    <div class="sec" id="xtl" hidden><div class="st" style="font-size:13px">융착 라인 사진 <small>선택 · 그날 작업 증빙 · 찍으면 저장만</small></div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📷 융착 라인 촬영<input type="file" accept="image/*" capture="environment" id="xtlc" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🖼 앨범<input type="file" accept="image/*" id="xtlf" class="vh"></label></div>
+      <div class="thumbs" id="xtlt"></div></div>
     <div class="sec" id="xsc" hidden><div class="st" style="font-size:13px">흰색 스크림 방향 <small>필수 · 세로 정상 / 가로 = 중대결함</small></div>
       <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn" style="display:flex;align-items:center;justify-content:center;background:#B45309">📷 가까이 촬영<input type="file" accept="image/*" capture="environment" id="xcam" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🖼 앨범<input type="file" accept="image/*" id="xcf" class="vh"></label></div>
       <div class="scmp" style="grid-template-columns:1fr"><figure><div id="xnow" class="scbox" style="aspect-ratio:4/3">오늘 사진</div><figcaption>오늘 스크림</figcaption></figure><div id="xref" hidden></div></div>
@@ -913,8 +931,8 @@ function openSafety(startLine){
       if(live().ng&&text.length<2)return msg(m,"err","NG입니다. 조치 내용을 적어주세요 (감사 대응)");}
     else{if(!judge)return msg(m,"err","판정(정상/이상)을 고르세요");if(judge==="이상"&&text.length<2)return msg(m,"err","이상이면 어떤 조건이 벗어났는지 적어주세요");}
     if(!photos.length)return msg(m,"err","조건 화면 사진이 꼭 필요합니다 (증빙)");
-    extPhotos();const b=$("#xsv");b.disabled=true;b.textContent="저장 중…";let id=null;
-    try{const r=await rpc("qms_safety_check_create",{p:{line_name:line,variant:line==="밀링스코어링"?prod:side,values:vals,manual_judge:stds.length?null:judge,memo:text,occurred_at:null,record_kind:$("#xtst").checked?"TEST":"NORMAL",scrim:X.scrim,season:X.season}});id=r.id;const paths=[];
+    await extPhotos();const b=$("#xsv");b.disabled=true;b.textContent="저장 중…";let id=null;
+    try{const r=await rpc("qms_safety_check_create",{p:{line_name:line,variant:line==="밀링스코어링"?prod:side,values:vals,manual_judge:stds.length?(SCRIM_LINES.includes(line)&&X.scrim&&vdOf(X.scrim)[0]==="ng"?"이상":null):judge,memo:text,occurred_at:null,record_kind:$("#xtst").checked?"TEST":"NORMAL",scrim:X.scrim,season:X.season}});id=r.id;const paths=[];
       for(let i=0;i<photos.length;i++){b.textContent=`사진 올리는 중 ${i+1}/${photos.length}`;const ty=photos[i].type||"image/jpeg";const ext={"image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"}[ty]||"jpg";const p=`${r.uid}/sf/${id}/${Date.now()}_${i+1}.${ext}`;await upload(p,photos[i].blob,ty);paths.push(p);}
       await rpc("qms_history_attach",{p_event_id:id,p_paths:paths,p_note:null});
       fin();loadStats();const T=redPop(r.critical?"🚨 중대결함 저장됨":r.judge==="NG"?"⚠ NG 저장됨":"✅ 정상 저장됨",`#${id} · ${line}`);
@@ -922,19 +940,28 @@ function openSafety(startLine){
     }catch(err){msg(m,"err",id?`기록 #${id}은 저장됐지만 사진 첨부 실패: ${err.message} (이력 보기에서 사진 덧붙이기)`:"저장 실패: "+err.message);b.disabled=false;b.textContent="저장";}};
   /* ---------- 12-07 추가: 스크림 방향(PAB 2차종)·밀링 사진·계절 ---------- */
   const X={scrim:null,season:null,ref:null,scrimFile:null,tool:null,mline:null,added:false};
-  const vdOf=(sc)=>{if(!sc)return null;if(sc.coh<.15)return ["chk","결이 흐림 — 더 가까이 다시 찍거나 육안 확인"];
-    if(Math.abs(sc.deg-90)>60)return ["ng",`가로 방향 의심 (${sc.deg}°) — 중대결함`];if(Math.abs(sc.deg-90)>30)return ["chk",`기울어짐 ${sc.deg}° — 육안 확인`];return ["ok",`세로 방향 정상 (${sc.deg}°)`];};
-  const showNow=async(file,guided)=>{X.scrimFile=file;$("#xnow").innerHTML=`<img alt="오늘 스크림" src="${URL.createObjectURL(file)}">`;const sc=await scrimOf(file);sc.close=true;X.scrim=sc;
-    let v=vdOf(sc);$("#xsv2").innerHTML=`<div class="scv ${v[0]}">${esc(v[1])}</div>`;};
-  const extSel=async()=>{const isS=SCRIM_LINES.includes(line);$("#xsc").hidden=!isS;$("#xml").hidden=line!=="밀링스코어링";$("#xse").hidden=line!=="사출 CV1 PE PAB";
-    X.scrim=null;X.scrimFile=null;X.ref=null;$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
+  /* 12-30 대표: 융착 라인 사진은 그날 작업 증빙용 — 판정 없이 찍으면 저장만 (티어라인 직선 판정은 대표 요청으로 뺌) */
+  const WL={f:null};const wlTake=async f=>{if(!f)return;WL.f=await shrink(f,2560,.9);$("#xtlt").innerHTML=`<div class="t"><img alt="융착 라인" src="${URL.createObjectURL(WL.f)}"><button type="button" aria-label="삭제">×</button></div>`;};
+  $("#xtlc").onchange=e=>{const f=e.target.files[0];e.target.value="";wlTake(f);};$("#xtlf").onchange=e=>{const f=e.target.files[0];e.target.value="";wlTake(f);};
+  $("#xtlt").onclick=e=>{if(e.target.closest("button")){WL.f=null;$("#xtlt").innerHTML="";}};
+  /* 12-30 대표: 각도 숫자는 필요 없음 — 물결무늬가 세로면 무조건 OK, 가로면 NG */
+  const vdOf=(sc)=>{if(!sc)return null;if(sc.coh<.15)return ["chk","무늬가 흐려서 판단이 안 됩니다 — 더 가까이 다시 찍어주세요"];
+    return Math.abs(sc.deg-90)>45?["ng","⛔ NG — 물결무늬 가로 (중대결함)"]:["ok","✅ OK — 물결무늬 세로"];};
+  const showNow=async(file,guided,force)=>{if(force==null)X.orig=file;let cr=null,zf=X.orig;try{cr=await scrimCenter(X.orig,force);zf=cr.file;}catch(e){}X.crop=cr;X.scrimFile=X.orig;
+    $("#xnow").classList.add("fit");$("#xnow").innerHTML=`<img alt="오늘 스크림 전체" src="${URL.createObjectURL(X.orig)}">`;
+    if(!$("#xzoom"))$("#xnow").closest("figure").insertAdjacentHTML("afterend",`<figure><div id="xzoom" class="scbox fit"></div><figcaption>흰 라인 확대 · 판정은 이 부분으로</figcaption></figure>`);
+    $("#xzoom").innerHTML=`<img alt="흰 라인 확대" src="${URL.createObjectURL(zf)}">`;const sc=await scrimOf(zf);sc.close=true;X.scrim=sc;
+    let v=vdOf(sc);$("#xsv2").innerHTML=`<div class="scv ${v[0]}" style="font-size:18px">${esc(v[1])}</div><div class="muted" style="font-size:12px;margin-top:4px">확대 칸에 흰 라인이 안 잡혔으면 위 전체 사진에서 흰 라인을 누르세요 → 그 부분을 다시 확대합니다. 저장은 바코드가 보이는 전체 사진으로 됩니다.</div>`;
+    const im=$("#xnow img");if(im)im.onclick=e=>{const b=im.getBoundingClientRect();showNow(null,guided,Math.min(1,Math.max(0,(e.clientY-b.top)/b.height)));};};
+  const extSel=async()=>{const isS=SCRIM_LINES.includes(line);$("#xsc").hidden=!isS;$("#xtl").hidden=line!=="SP3k PAB융착";WL.f=null;$("#xtlt").innerHTML="";$("#xml").hidden=line!=="밀링스코어링";$("#xse").hidden=line!=="사출 CV1 PE PAB";
+    X.scrim=null;X.scrimFile=null;X.ref=null;X.orig=null;X.crop=null;{const z=$("#xzoom");if(z)z.closest("figure").remove();}$("#xnow").classList.remove("fit");$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
     $("#xrefb").hidden=!["admin","quality"].includes(me?.role);
     $("#xrefb").hidden=true;};
   const extCheck=text=>{if(line==="사출 CV1 PE PAB"&&!X.season)return "동절기 / 하절기를 고르세요";
     if(SCRIM_LINES.includes(line)){if(!X.scrim)return "흰색 스크림을 가까이 찍어주세요";if(vdOf(X.scrim)[0]==="ng"&&text.length<2)return "스크림 가로 — 중대결함입니다. 조치 내용(생산 중지·LOT 격리 등)을 적어주세요";}
     if(line==="밀링스코어링"&&(!X.tool||!X.mline))return "공구 타입 · 밀링 라인 사진을 찍어주세요";return "";};
-  const extPhotos=()=>{if(X.added)return;const add=f=>f&&photos.push({blob:f,url:URL.createObjectURL(f),type:f.type||"image/jpeg"});
-    if(SCRIM_LINES.includes(line))add(X.scrimFile);if(line==="밀링스코어링"){add(X.tool);add(X.mline);}X.added=true;};
+  const extPhotos=async()=>{if(X.added)return;const add=f=>f&&photos.push({blob:f,url:URL.createObjectURL(f),type:f.type||"image/jpeg"});
+    if(line==="SP3k PAB융착")add(WL.f);if(SCRIM_LINES.includes(line))add(X.scrimFile);if(line==="밀링스코어링"){add(X.tool);add(X.mline);}X.added=true;};
   $("#xsn").onclick=e=>{const b=e.target.closest("button");if(!b)return;X.season=b.dataset.v;[...$("#xsn").children].forEach(x=>x.classList.toggle("on",x===b));};
   $("#xcam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)showNow(await shrink(f,2560,.9),true);};
   $("#xcf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)showNow(await shrink(f,2560,.9),false);};
@@ -944,6 +971,103 @@ function openSafety(startLine){
   $("#xtool").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){X.tool=await shrink(f,2560,.9);mth();}};
   $("#xmline").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){X.mline=await shrink(f,2560,.9);mth();}};
   sel();
+}
+/* ---------- 12-30 대표: SP3 LHD 지그 코너 테프론(금색) 테이프 주 1회(월요일 PAB 융착 때) 점검 ----------
+   마스터(기준) 사진과 오늘 사진의 금색 테이프 면적·색·번들거림을 휴대폰 안에서 비교 → 그 자리에서 OK / 주의 / NG.
+   외부 AI·유료 API 없음. 서버가 같은 기준으로 다시 판정해서 저장(화면 값을 바꿔도 기록은 기준대로). 기준 수치는 몇 주 써 보고 조정 */
+const TAPE_SPOT="SP3 LHD 코너";let TAPE=null;
+async function loadTape(){try{TAPE=await rpc("qms_tape_status",{p_spot:TAPE_SPOT});}catch(e){TAPE=null;}const sb=$("#safetybar");if(sb)drawSafety(sb);}
+function hsvOf(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360;}return [h,mx?d/mx:0,mx];}
+function labOf(r,g,b){const f=c=>{c/=255;return c>.04045?Math.pow((c+.055)/1.055,2.4):c/12.92};const R=f(r),G=f(g),B=f(b);
+  const x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;
+  const fx=t(x),fy=t(y),fz=t(z);return [116*fy-16,500*(fx-fy),200*(fy-fz)];}
+const isGold=(h,s,v)=>h>=28&&h<=55&&s>=.25&&s<=.78&&v>=.3; /* 지그 실리콘(주황)은 색상 23~25°, 테이프는 28~46° — 12-30 대표 사진으로 확인 */
+async function imgOf(file,W=480){const bm=await createImageBitmap(file);const H=Math.round(W*bm.height/bm.width);const c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");x.drawImage(bm,0,0,W,H);bm.close&&bm.close();return {W,H,c,d:x.getImageData(0,0,W,H).data};}
+function tapeCenter(D){const S=24,cw=Math.ceil(D.W/S),cnt=new Array(cw*Math.ceil(D.H/S)).fill(0);
+  for(let y=0;y<D.H;y+=2)for(let x=0;x<D.W;x+=2){const i=(y*D.W+x)*4,[h,s,v]=hsvOf(D.d[i],D.d[i+1],D.d[i+2]);if(isGold(h,s,v))cnt[Math.floor(y/S)*cw+Math.floor(x/S)]++;}
+  let k=cnt.indexOf(Math.max(...cnt));if(cnt[k]<4)return {x:.5,y:.5};return {x:((k%cw)+.5)*S/D.W,y:(Math.floor(k/cw)+.5)*S/D.H};}
+function tapeStats(D,c){const R=Math.round(Math.min(D.W,D.H)*.16),cx=c.x*D.W,cy=c.y*D.H;let n=0,g=0,sh=0,A=0,Bb=0;
+  for(let y=Math.max(0,Math.round(cy-R));y<Math.min(D.H,Math.round(cy+R));y++)for(let x=Math.max(0,Math.round(cx-R));x<Math.min(D.W,Math.round(cx+R));x++){
+    if((x-cx)**2+(y-cy)**2>R*R)continue;const i=(y*D.W+x)*4,r=D.d[i],gg=D.d[i+1],b=D.d[i+2],[h,s,v]=hsvOf(r,gg,b);n++;
+    if(v>.85&&s<.18)sh++;if(isGold(h,s,v)){g++;const L=labOf(r,gg,b);A+=L[1];Bb+=L[2];}}
+  return {gold:+(g/(n||1)).toFixed(4),a:+(g?A/g:0).toFixed(2),b:+(g?Bb/g:0).toFixed(2),shine:+(sh/(n||1)).toFixed(4),n};}
+/* 지그 전체 사진: 보라색 면 안의 흰 줄(마모) 비율 — 심해졌을 때만 표시 */
+function purpleWear(D){const xs=[],ys=[];for(let y=0;y<D.H;y+=2)for(let x=0;x<D.W;x+=2){const i=(y*D.W+x)*4,[h,s,v]=hsvOf(D.d[i],D.d[i+1],D.d[i+2]);if(h>=235&&h<=295&&s>=.2&&v>=.2){xs.push(x);ys.push(y);}}
+  if(xs.length<200)return null;const q=(a,p)=>{a.sort((m,n)=>m-n);return a[Math.floor(a.length*p)]};const x0=q(xs,.1),x1=q(xs,.9),y0=q(ys,.1),y1=q(ys,.9);let p=0,w=0;
+  for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const i=(y*D.W+x)*4,[h,s,v]=hsvOf(D.d[i],D.d[i+1],D.d[i+2]);if(h>=235&&h<=295&&s>=.2&&v>=.2)p++;else if(s<.2&&v>.6)w++;}
+  return p+w?+(w/(p+w)).toFixed(4):null;}
+/* 서버(qms.tape_judge)와 같은 기준 */
+function tapeJudge(s,m){if(!m||!m.gold||m.gold<.05)return ["확인필요","기준 사진에서 금색 테이프가 잘 안 보입니다 — 기준 사진을 다시 등록하세요",null];
+  const r=s.gold/m.gold,dsh=(s.shine||0)-(m.shine||0),dab=Math.hypot((s.a||0)-(m.a||0),(s.b||0)-(m.b||0));
+  const why=`금색 면적 ${Math.round(r*100)}% · 색 차이 ${dab.toFixed(1)} · 번들거림 ${(dsh*100).toFixed(1)}%p`;
+  const pur=s.pw!=null&&m.pw!=null&&s.pw-m.pw>.05&&s.pw>2*m.pw?`보라색 면 마모 심함 (흰 줄 ${(m.pw*100).toFixed(1)}% → ${(s.pw*100).toFixed(1)}%)`:null;
+  return [r<.75||dsh>.08?"NG":r<.88||dab>12||dsh>.04?"주의":"OK",why,pur];}
+function tapeState(T){if(!T)return ["chk","점검 정보를 불러오지 못했습니다"];if(!T.master)return ["chk","기준(마스터) 사진 등록 필요"];
+  const w=T.week;if(w&&w.final==="OK")return ["ok",`✅ 이번 주 점검 완료 (${new Date(w.at).toLocaleDateString("ko-KR",{month:"numeric",day:"numeric",weekday:"short"})} OK)`];
+  if(w&&w.final==="NG")return ["ng","⛔ NG — 융착 설비 검증 안 됨 (테이프 교체 후 다시 점검)"];
+  return ["ng",new Date(Date.now()+9*36e5).getUTCDay()===1?"⬜ 오늘(월) 점검하는 날 · 아직 안 함 → 융착 설비 검증 안 됨":"⛔ 이번 주 미점검 → 융착 설비 검증 안 됨"];}
+function drawPick(box,D,c,extra){const v=document.createElement("canvas");v.width=D.W;v.height=D.H;const x=v.getContext("2d");x.drawImage(D.c,0,0);
+  if(c){const R=Math.min(D.W,D.H)*.16;x.lineWidth=3;x.strokeStyle="#FACC15";x.beginPath();x.arc(c.x*D.W,c.y*D.H,R,0,Math.PI*2);x.stroke();x.lineWidth=1.5;x.strokeStyle="#111";x.beginPath();x.arc(c.x*D.W,c.y*D.H,R+2.5,0,Math.PI*2);x.stroke();}
+  if(extra)extra(x);v.style.cursor="crosshair";box.classList.add("fit");box.innerHTML="";box.appendChild(v);return v;}
+const relXY=(v,e)=>{const b=v.getBoundingClientRect();return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))};};
+async function openTape(){
+  const P=redPop("🛡 주간 테프론 테이프 점검","SP3 LHD 지그 코너 · 주 1회(월요일 PAB 융착 때) · 찍으면 바로 판정",true);const B=P.body,q=s=>B.querySelector(s);
+  B.innerHTML=`<div class="muted">불러오는 중…</div>`;await loadTape();const T=TAPE;
+  if(!T){B.innerHTML=`<div class="warnline">점검 정보를 불러오지 못했습니다. 인터넷 연결을 확인하세요.</div>`;return;}
+  const canRef=["admin","quality"].includes(T.role);const ms=T.master?.stats||null;
+  const S={f:null,D:null,c:null,st:null,wf:null,pw:null,vd:null,fin:null,saving:false};const M={f:null,D:null,c:null,wf:null};
+  const [sk,stx]=tapeState(T);
+  B.innerHTML=`<div class="scv ${sk}" id="tst" style="margin-top:0">${esc(stx)}</div>
+    <div class="muted" style="font-size:12.5px">테이프가 닳으면 도장품 어퍼 융착 때 그 자리에 광택·긁힘이 생겨 LOT 불량이 됩니다. 마스터와 <b>같은 자리·같은 각도</b>로 코너를 가까이 찍으세요.</div>
+    <div class="scmp"><figure><div class="scbox" id="tmb">${T.master?"기준 사진 불러오는 중…":"기준 사진 없음"}</div><figcaption>마스터(기준)${T.master?` · ${new Date(T.master.at).toLocaleDateString("ko-KR")}`:""}</figcaption></figure>
+      <figure><div class="scbox" id="tnw">오늘 사진</div><figcaption>오늘 · 노란 원 = 비교 위치(누르면 옮김)</figcaption></figure></div>
+    <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn" style="display:flex;align-items:center;justify-content:center;background:#B45309">📷 코너 촬영<input type="file" accept="image/*" capture="environment" id="tcam" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">🖼 앨범<input type="file" accept="image/*" id="tfile" class="vh"></label></div>
+    <div id="tvd"></div>
+    <div class="sec" id="tfj" hidden><div class="st" style="font-size:13px">사람 확인 <small>주의 · 확인필요일 때 실물을 보고 고름</small></div><div class="chips" id="tfc"><button type="button" data-v="OK">✅ 육안 OK</button><button type="button" data-v="NG">⚠ NG (교체 필요)</button></div></div>
+    <div class="sec"><div class="st" style="font-size:13px">지그 전체 사진 <small>선택 · 보라색 면 마모가 심해졌을 때만 표시</small></div>
+      <label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📷 지그 전체<input type="file" accept="image/*" capture="environment" id="twh" class="vh"></label><div class="thumbs" id="twt"></div></div>
+    <div class="sec"><div class="st" style="font-size:13px">내용 / 조치 <small>NG면 필수</small></div><textarea id="ttx" style="min-height:60px" placeholder="예) 코너 테프론 테이프 교체 후 재촬영 OK"></textarea></div>
+    <label class="check muted" style="min-height:28px;font-size:12.5px"><input type="checkbox" id="ttst" style="width:16px;height:16px"> 연습용 기록</label>
+    <button class="btn" id="tsv">저장</button><div id="tmsg"></div>
+    ${canRef?`<details class="sec" id="tref"${T.master?"":" open"}><summary style="font-weight:700;cursor:pointer">📌 기준(마스터) 사진 ${T.master?"다시 ":""}등록 <small class="muted">관리자·품질 · 새 테이프 붙인 직후</small></summary>
+      <div class="muted" style="font-size:12.5px;margin:6px 0">새 테이프를 붙인 직후, 앞으로 매주 찍을 <b>같은 자리·각도·조명</b>으로 코너 근접 1장을 찍으세요. 지그 전체 1장도 같이 찍어 두면 보라색 면 마모 비교가 됩니다.</div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📷 코너 근접<input type="file" accept="image/*" capture="environment" id="rcam" class="vh"></label><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📷 지그 전체<input type="file" accept="image/*" capture="environment" id="rwh" class="vh"></label></div>
+      <div class="scmp"><figure><div class="scbox" id="rnw">코너 근접</div><figcaption>노란 원 = 테이프(누르면 옮김)</figcaption></figure><figure><div class="scbox" id="rwb">지그 전체</div><figcaption>선택</figcaption></figure></div>
+      <div id="rvd"></div><button class="btn" id="rsv" style="margin-top:8px">기준 사진으로 등록</button><div id="rmsg"></div></details>`:""}
+    <div class="sec"><div class="st" style="font-size:13px">최근 점검</div><div id="trc" class="muted" style="font-size:12.5px">-</div></div>`;
+  if(T.master)fileUrl(T.master.path).then(u=>{q("#tmb").classList.add("fit");q("#tmb").innerHTML=`<img alt="마스터" src="${u}">`;}).catch(()=>{q("#tmb").textContent="기준 사진 열람 불가";});
+  const rc=T.recent||[];q("#trc").innerHTML=rc.length?rc.map(r=>`<div style="padding:5px 0;border-bottom:1px solid #F3D3D3"><b style="color:${r.final==="NG"?"var(--ng)":"var(--ok)"}">${r.final}</b>${r.auto!==r.final?` <span>(자동 ${esc(r.auto)})</span>`:""} · ${new Date(r.at).toLocaleString("ko-KR",{month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit"})}${r.test?" · 연습":""}<br><span>${esc(r.reason||"")}${r.purple?` · <b style="color:var(--ng)">${esc(r.purple)}</b>`:""}${r.memo?` · ${esc(r.memo)}`:""}</span></div>`).join(""):"아직 점검 기록이 없습니다";
+  const verdict=()=>{if(!S.D)return;S.st=tapeStats(S.D,S.c);if(S.pw!=null)S.st.pw=S.pw;const v=drawPick(q("#tnw"),S.D,S.c);v.onclick=e=>{S.c=relXY(v,e);verdict();};
+    if(!ms){q("#tvd").innerHTML=`<div class="scv chk">기준(마스터) 사진이 없어 판정할 수 없습니다${canRef?" — 아래에서 먼저 등록하세요":" — 관리자·품질에게 등록 요청"}</div>`;S.vd=null;q("#tfj").hidden=true;return;}
+    S.vd=tapeJudge(S.st,ms);const [j,why,pur]=S.vd;const cls=j==="OK"?"ok":j==="NG"?"ng":"chk";
+    q("#tvd").innerHTML=`<div class="scv ${cls}" style="font-size:17px">${j==="OK"?"✅ OK — 테이프 정상":j==="NG"?"⛔ NG — 테이프 마모, 교체 후 다시 점검":j==="주의"?"⚠ 주의 — 실물 확인 필요":"판정 불가 — 확인 필요"}</div><div class="muted" style="font-size:12px;margin-top:4px">마스터 대비 ${esc(why)}</div>${pur?`<div class="warnline" style="margin-top:6px">${esc(pur)}</div>`:""}`;
+    q("#tfj").hidden=!(j==="주의"||j==="확인필요");if(q("#tfj").hidden)S.fin=null;};
+  const take=async f=>{if(!f)return;try{S.f=await shrink(f,1600,.88);S.D=await imgOf(S.f);S.c=tapeCenter(S.D);S.fin=null;[...q("#tfc").children].forEach(x=>x.classList.remove("on"));verdict();}catch(err){msg(q("#tmsg"),"err",err.message);}};
+  q("#tcam").onchange=e=>{const f=e.target.files[0];e.target.value="";take(f);};q("#tfile").onchange=e=>{const f=e.target.files[0];e.target.value="";take(f);};
+  q("#twh").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;S.wf=await shrink(f,1600,.88);S.pw=purpleWear(await imgOf(S.wf));q("#twt").innerHTML=`<div class="t"><img alt="지그 전체" src="${URL.createObjectURL(S.wf)}"></div>`;verdict();};
+  q("#tfc").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.fin=b.dataset.v;[...q("#tfc").children].forEach(x=>x.classList.toggle("on",x===b));};
+  q("#tsv").onclick=async()=>{const m=q("#tmsg"),text=q("#ttx").value.trim();if(S.saving)return;
+    if(!T.master)return msg(m,"err","기준(마스터) 사진을 먼저 등록해야 판정됩니다");if(!S.f)return msg(m,"err","코너 사진을 찍어주세요");
+    const j=S.vd?S.vd[0]:null;const fin=j==="NG"?"NG":j==="OK"?"OK":S.fin;if(!fin)return msg(m,"err","실물을 보고 육안 OK / NG를 골라주세요");
+    if(fin==="NG"&&text.length<2)return msg(m,"err","NG입니다. 조치 내용(테이프 교체 등)을 적어주세요");
+    const b=q("#tsv");S.saving=true;b.disabled=true;b.textContent="사진 올리는 중…";
+    try{const u=uidOf(),ts=Date.now(),p1=`${u}/sf/tape/${ts}_c.jpg`;await upload(p1,S.f,"image/jpeg");let p2=null;if(S.wf){p2=`${u}/sf/tape/${ts}_w.jpg`;await upload(p2,S.wf,"image/jpeg");}
+      b.textContent="저장 중…";const r=await rpc("qms_tape_check_create",{p:{spot:TAPE_SPOT,path:p1,path2:p2,stats:S.st,final:fin,memo:text,record_kind:q("#ttst").checked?"TEST":"NORMAL"}});
+      P.close();loadTape();const R=redPop(r.final==="NG"?"⛔ NG 저장됨":"✅ 정상 저장됨",`테프론 테이프 · #${r.id}`);
+      R.body.innerHTML=`<div class="sfall ${r.final==="NG"?"ng":"ok"}" style="font-size:16px">${r.final==="NG"?"테이프 교체 후 다시 찍어 OK를 남겨야 이번 주 융착 설비 검증이 됩니다":"이번 주 융착 설비 테프론 점검 완료"}</div><div class="muted" style="font-size:12.5px">${esc(r.reason||"")}${r.purple?` · ${esc(r.purple)}`:""}</div><button class="btn" id="tok">확인</button>`;R.body.querySelector("#tok").onclick=R.close;
+    }catch(err){msg(m,"err","저장 실패: "+err.message);b.disabled=false;b.textContent="저장";S.saving=false;}};
+  if(!canRef)return;
+  const rdraw=()=>{if(!M.D)return;const v=drawPick(q("#rnw"),M.D,M.c);v.onclick=e=>{M.c=relXY(v,e);rdraw();};const s=tapeStats(M.D,M.c);
+    q("#rvd").innerHTML=`<div class="scv ${s.gold>=.05?"ok":"chk"}">${s.gold>=.05?`노란 원 안 금색 테이프 ${Math.round(s.gold*100)}% — 등록 가능`:"노란 원 안에 금색 테이프가 거의 없습니다. 원을 테이프 위로 옮기거나 다시 찍으세요"}</div>`;};
+  q("#rcam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;M.f=await shrink(f,1600,.88);M.D=await imgOf(M.f);M.c=tapeCenter(M.D);rdraw();};
+  q("#rwh").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;M.wf=await shrink(f,1600,.88);q("#rwb").classList.add("fit");q("#rwb").innerHTML=`<img alt="지그 전체" src="${URL.createObjectURL(M.wf)}">`;};
+  q("#rsv").onclick=async()=>{const m=q("#rmsg");if(!M.D)return msg(m,"err","코너 근접 사진을 찍어주세요");const s=tapeStats(M.D,M.c);if(s.gold<.05)return msg(m,"err","노란 원 안에 금색 테이프가 거의 없습니다");
+    if(M.wf)s.pw=purpleWear(await imgOf(M.wf));const b=q("#rsv");b.disabled=true;b.textContent="등록 중…";
+    try{const u=uidOf(),ts=Date.now(),p1=`${u}/sf/tape/ref-${ts}_c.jpg`;await upload(p1,M.f,"image/jpeg");let p2=null;if(M.wf){p2=`${u}/sf/tape/ref-${ts}_w.jpg`;await upload(p2,M.wf,"image/jpeg");}
+      await rpc("qms_tape_master_set",{p:{spot:TAPE_SPOT,path:p1,path2:p2,stats:s}});P.close();openTape();
+    }catch(err){msg(m,"err","등록 실패: "+err.message);b.disabled=false;b.textContent="기준 사진으로 등록";}};
 }
 /* ---------- 안전부품 점검 대장: 감사 제출용. 날짜 오름차순 전체, 기준값은 점검 당시 값(스냅샷) ---------- */
 async function viewLedger(startLine){
