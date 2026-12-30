@@ -779,9 +779,8 @@ async function scrimCenter(file,force){ /* force: 0~1 사람이 누른 높이(�
   for(let y=0;y<H;y++){let n=0,pv=null;for(let i=y*W*4;i<(y+1)*W*4;i+=4){const v=.299*d[i]+.587*d[i+1]+.114*d[i+2],w=v>150?1:v<90?0:pv;if(pv!==null&&w!==null&&w!==pv)n++;if(w!==null)pv=w;}row[y]=n/W;} /* 흰 줄무늬(흰↔검 바뀜)가 가장 촘촘한 높이 = 스크림 흰 라인 — 흰 라벨에 끌려가지 않게 */
   const k=Math.max(2,Math.round(H*.03)),sm=row.map((_,y)=>{let sum=0,n=0;for(let j=Math.max(0,y-k);j<=Math.min(H-1,y+k);j++){sum+=row[j];n++;}return sum/n;}),mx=Math.max(...sm);
   let sw=0,sy=0;sm.forEach((v,y)=>{if(v>=mx*.5){sw+=v;sy+=v*y;}});cyr=sw?sy/sw/H:.5;} /* 줄무늬가 진한 줄들의 무게중심 = 흰 라인 띠 전체의 가운데 */
- /* 흰 라인이 사진 끝에 붙어 있어도 정확히 가운데 오게: 라인 중심으로 원본 높이 절반 창을 잡고, 사진 밖은 어두운 회색으로 채움 */
- const ch=Math.round(BH*.5),y0=Math.round(cyr*BH-ch/2);const o=document.createElement('canvas');o.width=BW;o.height=ch;const ox=o.getContext('2d');ox.fillStyle='#2A2A2A';ox.fillRect(0,0,BW,ch);
- const sy=Math.max(0,y0),ey=Math.min(BH,y0+ch);if(ey>sy)ox.drawImage(bm,0,sy,BW,ey-sy,0,sy-y0,BW,ey-sy);bm.close&&bm.close();
+ /* 12-30 대표: 저장·표시는 원본 전체(바코드 로트 라벨 보존), 흰 라인 부분은 따로 확대해서 보여 주고 판정 */
+ const ch=Math.round(BH*.3),y0=Math.min(BH-ch,Math.max(0,Math.round(cyr*BH-ch/2)));const o=document.createElement('canvas');o.width=BW;o.height=ch;o.getContext('2d').drawImage(bm,0,y0,BW,ch,0,0,BW,ch);bm.close&&bm.close();
  const f=await new Promise(ok=>o.toBlob(b=>ok(b?new File([b],'scrim.jpg',{type:'image/jpeg'}):file),'image/jpeg',.9));return {file:f,y0,ch,BH};
 }
 async function scrimOf(file){
@@ -948,11 +947,14 @@ function openSafety(startLine){
   /* 12-30 대표: 각도 숫자는 필요 없음 — 물결무늬가 세로면 무조건 OK, 가로면 NG */
   const vdOf=(sc)=>{if(!sc)return null;if(sc.coh<.15)return ["chk","무늬가 흐려서 판단이 안 됩니다 — 더 가까이 다시 찍어주세요"];
     return Math.abs(sc.deg-90)>45?["ng","⛔ NG — 물결무늬 가로 (중대결함)"]:["ok","✅ OK — 물결무늬 세로"];};
-  const showNow=async(file,guided,force)=>{if(force==null)X.orig=file;let cr=null;try{cr=await scrimCenter(X.orig,force);file=cr.file;}catch(e){}X.crop=cr;X.scrimFile=file;$("#xnow").classList.add("fit");$("#xnow").innerHTML=`<img alt="오늘 스크림" src="${URL.createObjectURL(file)}">`;const sc=await scrimOf(file);sc.close=true;X.scrim=sc;
-    let v=vdOf(sc);$("#xsv2").innerHTML=`<div class="scv ${v[0]}" style="font-size:18px">${esc(v[1])}</div><div class="muted" style="font-size:12px;margin-top:4px">흰 라인이 가운데가 아니면 사진에서 흰 라인을 누르세요 → 그 줄이 가운데로 옵니다</div>`;
-    const im=$("#xnow img");if(im&&X.crop)im.onclick=e=>{const b=im.getBoundingClientRect(),ry=(e.clientY-b.top)/b.height;showNow(null,guided,Math.min(1,Math.max(0,(X.crop.y0+ry*X.crop.ch)/X.crop.BH)));};};
+  const showNow=async(file,guided,force)=>{if(force==null)X.orig=file;let cr=null,zf=X.orig;try{cr=await scrimCenter(X.orig,force);zf=cr.file;}catch(e){}X.crop=cr;X.scrimFile=X.orig;
+    $("#xnow").classList.add("fit");$("#xnow").innerHTML=`<img alt="오늘 스크림 전체" src="${URL.createObjectURL(X.orig)}">`;
+    if(!$("#xzoom"))$("#xnow").closest("figure").insertAdjacentHTML("afterend",`<figure><div id="xzoom" class="scbox fit"></div><figcaption>흰 라인 확대 · 판정은 이 부분으로</figcaption></figure>`);
+    $("#xzoom").innerHTML=`<img alt="흰 라인 확대" src="${URL.createObjectURL(zf)}">`;const sc=await scrimOf(zf);sc.close=true;X.scrim=sc;
+    let v=vdOf(sc);$("#xsv2").innerHTML=`<div class="scv ${v[0]}" style="font-size:18px">${esc(v[1])}</div><div class="muted" style="font-size:12px;margin-top:4px">확대 칸에 흰 라인이 안 잡혔으면 위 전체 사진에서 흰 라인을 누르세요 → 그 부분을 다시 확대합니다. 저장은 바코드가 보이는 전체 사진으로 됩니다.</div>`;
+    const im=$("#xnow img");if(im)im.onclick=e=>{const b=im.getBoundingClientRect();showNow(null,guided,Math.min(1,Math.max(0,(e.clientY-b.top)/b.height)));};};
   const extSel=async()=>{const isS=SCRIM_LINES.includes(line);$("#xsc").hidden=!isS;$("#xtl").hidden=line!=="SP3k PAB융착";WL.f=null;$("#xtlt").innerHTML="";$("#xml").hidden=line!=="밀링스코어링";$("#xse").hidden=line!=="사출 CV1 PE PAB";
-    X.scrim=null;X.scrimFile=null;X.ref=null;$("#xnow").classList.remove("fit");$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
+    X.scrim=null;X.scrimFile=null;X.ref=null;X.orig=null;X.crop=null;{const z=$("#xzoom");if(z)z.closest("figure").remove();}$("#xnow").classList.remove("fit");$("#xnow").textContent="오늘 사진";$("#xsv2").innerHTML="";$("#xref").textContent="기준 사진 없음";
     $("#xrefb").hidden=!["admin","quality"].includes(me?.role);
     $("#xrefb").hidden=true;};
   const extCheck=text=>{if(line==="사출 CV1 PE PAB"&&!X.season)return "동절기 / 하절기를 고르세요";
